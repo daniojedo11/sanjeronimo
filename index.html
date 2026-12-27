@@ -575,13 +575,13 @@ const Cola = {
     if (this.lista.includes(it)) await this.bd('readwrite', x => x.put({ id, jugador, ejercicioId, titulo, sesion, tipo, bytes, datos: crudo }));
   },
   async mandar(it) {
-    const T = 4 * 1024 * 1024, partes = Math.max(1, Math.ceil(it.bytes / T));
+    const T = 8 * 1024 * 1024, partes = Math.max(1, Math.ceil(it.bytes / T));
     let parte = 0;
     for (let vuelta = 0; vuelta < partes * 3 + 2 && this.lista.includes(it); vuelta++) {
       const trozo = it.datos.slice(parte * T, (parte + 1) * T), t0 = performance.now();
-      this.pintar(); this.barra((parte + .92) / partes, trozo.size * 1.35 / this.velocidad + 2, parte / partes);
-      const r = await pedir('subir', { id: it.id, jugador: it.jugador, ejercicioId: it.ejercicioId, sesion: it.sesion, tipo: it.tipo, bytes: it.bytes, partes, parte, datos: await enBase64(trozo) }, 180000);
-      this.velocidad = Math.max(40000, trozo.size * 1.35 / Math.max(.3, (performance.now() - t0) / 1000 - 1.5));
+      this.pintar(); this.barra((parte + .92) / partes, trozo.size * 1.35 / this.velocidad + 6, parte / partes);
+      const r = await pedir('subir', { id: it.id, jugador: it.jugador, ejercicioId: it.ejercicioId, sesion: it.sesion, tipo: it.tipo, bytes: it.bytes, partes, parte, datos: await enBase64(trozo) }, 300000);
+      if (trozo.size > 500000) this.velocidad = Math.max(40000, trozo.size * 1.35 / Math.max(.5, (performance.now() - t0) / 1000 - 6));
       if (r.hecho) return;
       parte = r.falta;
     }
@@ -783,7 +783,7 @@ async function contar() {
 }
 function grabarYa() {
   const c = cam;
-  try { c.g = grabarVisor($('visor'), 1.1e6); } catch (e) { c.fase = 'sin'; return pintarCamara(); }
+  try { c.g = grabarVisor($('visor'), 8.5e5); } catch (e) { c.fase = 'sin'; return pintarCamara(); }
   c.fase = 'grabando'; c.inicio = performance.now(); c.tramo = 0;
   Pito.toca(1040, .5); pintarCamara();
   const total = c.tramos ? c.tramos.reduce((a, t) => a + t.s, 0) : TOPE;
@@ -1053,7 +1053,7 @@ function dudas() {
     d('Me he equivocado de vídeo', 'Entra en ese ejercicio y pulsa «Grabar otra vez». Se queda solo el último.'),
     d('Se me ha cortado internet', 'El vídeo se queda guardado y sigue subiendo cuando vuelvas a abrir la app.'),
     d('¿Qué son las marcas?', 'Una marca: enviado. Dos marcas: el míster lo ha visto. Tarjeta amarilla: hay que repetirlo.'),
-    d('¿Quién ve mis vídeos?', 'El míster. Tus compañeros no. Tampoco se guardan en tu galería.')));
+    d('¿Quién ve mis vídeos?', 'El cuerpo técnico y quien lleva la app. El resto del equipo no. Tampoco se guardan en tu galería.')));
 }
 
 /* ==================== Míster ==================== */
