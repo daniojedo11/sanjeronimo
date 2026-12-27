@@ -205,6 +205,41 @@ details.nota{padding:0}
 .aparte{position:absolute;inset:0;display:grid;align-content:center;gap:16px;padding:24px;max-width:460px;margin:0 auto;text-align:center;background:#000}
 .aparte h2{color:#fff}
 
+/* Carrera con GPS */
+.elige{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.elige button{display:grid;gap:2px;justify-items:center;padding:12px 8px;border:2px solid var(--linea);border-radius:14px;font-size:18px;font-weight:700;line-height:1.2;color:#000}
+.elige small{font-size:15px;font-weight:500;color:var(--suave)}
+.elige [aria-pressed=true]{border-color:#000;background:#000;color:#fff}
+.elige [aria-pressed=true] small{color:#fff}
+#carrera{position:fixed;inset:0;z-index:30;overflow:auto;overscroll-behavior:none;background:var(--cesped3);color:#fff;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.corre{min-height:100%;max-width:520px;margin:0 auto;display:flex;flex-direction:column;gap:12px;padding:calc(10px + env(safe-area-inset-top)) 16px calc(18px + env(safe-area-inset-bottom))}
+.corre.viva{touch-action:none}
+.corre h2{color:#fff}
+.corre .pista{margin:0}
+.corre .centro{flex:1;display:grid;align-content:center;justify-items:center;gap:10px;text-align:center}
+.corre .reloj{font-size:min(37vw,170px);font-stretch:70%;font-weight:900;line-height:.9;color:#fff;font-variant-numeric:tabular-nums}
+.corre .pausada .reloj{opacity:.55}
+.corre .sub{font-size:20px;font-weight:600}
+.corre .datos{display:grid;grid-template-columns:1fr 1fr;gap:10px;width:100%;margin-top:14px}
+.corre .datos b{display:block;font-size:52px;font-stretch:78%;font-weight:800;line-height:1;font-variant-numeric:tabular-nums}
+.corre .datos span{font-size:17px;font-weight:500}
+.corre .abajo{display:grid;gap:10px}
+.corre .abajo p{text-align:center;font-size:16px}
+.corre .boton.texto{color:#fff}
+.corre ul{margin:0;padding:0;list-style:none;display:grid;gap:14px;text-align:left;font-size:18px}
+.corre li{display:grid;grid-template-columns:28px 1fr;gap:10px}
+.corre li .ico{color:var(--tarjeta)}
+.corre .tarjeta{display:block;width:100%;border-radius:14px}
+@media(max-height:600px){.corre{gap:8px}.corre .datos{margin-top:4px}.corre .datos b{font-size:42px}.corre .reloj{font-size:104px}}
+.gps{display:inline-flex;align-items:center;gap:8px;font-weight:600}
+.gps i{width:12px;height:12px;border-radius:50%;background:#ff5d6e}
+.gps.regular i{background:var(--tarjeta)}
+.gps.bien i{background:#7ce3a5}
+.mantener{position:relative;overflow:hidden;border:2px solid #fff;color:#fff;touch-action:none}
+.mantener i{position:absolute;inset:0;background:rgba(255,255,255,.35);transform:scaleX(0);transform-origin:left}
+.mantener.va i{transform:scaleX(1);transition:transform .9s linear}
+.mantener span{position:relative}
+
 /* Hojas y mensajes */
 dialog{width:min(100%,480px);max-width:none;max-height:88dvh;border:0;padding:0;margin:auto auto 0;border-radius:22px 22px 0 0;color:inherit;overflow:auto}
 dialog::backdrop{background:rgba(0,0,0,.55)}
@@ -291,6 +326,7 @@ tbody th button{width:100%;min-height:50px;padding:6px 10px 6px 0;font-weight:70
   <main id="app"></main>
   <footer id="pie"><div id="subida" hidden></div><div id="accion"></div></footer>
 </div>
+<div id="carrera" hidden></div>
 <div id="camara" hidden><video id="visor" muted playsinline></video><div id="mandos"></div></div>
 <dialog id="hoja"></dialog>
 <div id="aviso" role="status" hidden></div>
@@ -332,6 +368,7 @@ const ICONOS = {
   girar: '<path d="M4.5 11a7.8 7.8 0 0 1 14-3.5M19.5 13a7.8 7.8 0 0 1-14 3.5M19 3.5v4.2h-4.2M5 20.5v-4.2h4.2"/>',
   camara: '<path d="M3.5 8.5a2 2 0 0 1 2-2h2l1.5-2h6l1.5 2h2a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/><circle cx="12" cy="12.5" r="3.5"/>',
   actualizar: '<path d="M19.5 12a7.5 7.5 0 1 1-2.3-5.4M19.5 3.5v4.5H15"/>',
+  voz: '<path d="M4 9.5v5h3.5l4.5 4v-13l-4.5 4zM15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.8 7.8 0 0 1 0 11"/>', callado: '<path d="M4 9.5v5h3.5l4.5 4v-13l-4.5 4zM16 9.5l5 5M21 9.5l-5 5"/>',
   arriba: '<path d="M6 15l6-6 6 6"/>', abajo: '<path d="M6 9l6 6 6-6"/>'
 };
 const icono = (n, clase) => h('span', { class: 'ico ' + (clase || ''), dibujo: '<svg viewBox="0 0 24 24" aria-hidden="true">' + ICONOS[n] + '</svg>' });
@@ -523,7 +560,7 @@ async function recargar() {
   if (sesion > D.sesiones) sesion = 1;
   recordar();
 }
-const ponerAlDia = () => D && !cam ? recargar().then(() => pintar(true)).catch(() => {}) : null;
+const ponerAlDia = () => D && !cam && !car ? recargar().then(() => pintar(true)).catch(() => {}) : null;
 
 /* ==================== Cola de subida ====================
    Cada vídeo se guarda en el móvil hasta que llega al servidor. Si se corta internet o se cierra la app, sigue después. */
@@ -892,11 +929,244 @@ function pintarCamara() {
   m.replaceChildren(...pantallas[c.fase]());
 }
 document.addEventListener('visibilitychange', () => {
+  carreraALaVista(!document.hidden);
   if (document.hidden) { if (cam && cam.fase === 'grabando') pararYa(); else if (cam && cam.fase === 'cuenta') { cam.fase = 'lista'; pintarCamara(); } return; }
   if (cam && cam.fase === 'lista') encender();
   Cola.andar();
   if (viejo || Date.now() - cargadoEl > 60000) ponerAlDia();
 });
+
+/* ==================== Carrera con GPS ====================
+   Una página solo recibe el GPS mientras está a la vista: con el móvil bloqueado se pierde. Por eso se mantiene la pantalla
+   encendida, se cuenta aparte el tiempo sin GPS y se guarda todo cada poco, por si el móvil cierra la página. */
+const PASO = 8;          // metros entre puntos: con menos, el temblor del GPS suma de más
+let car = null;
+const esCarrera = e => e.tipo === 'captura' && e.guia === 'carrera';
+/** Segundos que pide el ejercicio, sacados de su texto: "20 minutos". 0 si no lo dice. */
+const tiempoDe = e => Number((/(\d+)\s*min/i.exec(e.nota || '') || [])[1] || 0) * 60;
+const mmss = s => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
+const enKm = m => (m / 1000).toFixed(2).replace('.', ',');
+const ritmo = c => c.metros < 100 ? '-:--' : mmss(Math.min(3599, llevas(c) / (c.metros / 1000)));
+const ahora = () => SERVIDOR ? Date.now() : Demo.ahora();
+const llevas = c => Math.max(0, (c.fase === 'corriendo' ? ahora() : c.parada) - c.inicio) / 1000;
+const metrosEntre = (a, b) => {
+  const g = Math.PI / 180;
+  return 6371000 * Math.hypot((b[0] - a[0]) * g, (b[1] - a[1]) * g * Math.cos(a[0] * g));
+};
+/** Lo dice en voz alta, para no tener que mirar el móvil. */
+function di(t) {
+  if (lee('callado')) return;
+  try { const u = new SpeechSynthesisUtterance(t); u.lang = 'es-ES'; speechSynthesis.cancel(); speechSynthesis.speak(u); } catch (e) {}
+}
+const hablado = s => plural(Math.floor(s / 60), 'minuto', 'minutos') + (Math.floor(s % 60) ? ' y ' + plural(Math.floor(s % 60), 'segundo', 'segundos') : '');
+/** Carrera a medias de este jugador, guardada hace menos de seis horas. */
+function aMedias(e) {
+  try { const g = JSON.parse(lee('carrera')); return g.jugador === yo && g.id === e.id && g.sesion === sesion && Date.now() - g.cuando < 216e5 ? g : null; } catch (x) { return null; }
+}
+function guardarCarrera() {
+  const { id, titulo, sesion, jugador, total, metros, km, hueco, inicio, mitad, puntos } = car;
+  if (SERVIDOR) guarda('carrera', JSON.stringify({ id, titulo, sesion, jugador, total, metros, km, hueco, inicio, mitad, parada: car.fase === 'corriendo' ? ahora() : car.parada, cuando: Date.now(), puntos: puntos.map(([y, x, corte]) => [+y.toFixed(6), +x.toFixed(6), corte]) }));
+}
+/** alEnviar recibe la tarjeta con el resumen, como si fuera una captura. */
+function abrirCarrera(e, alEnviar, previa) {
+  Pito.listo(); di(' ');
+  car = { id: e.id, titulo: e.titulo, sesion, jugador: yo, total: tiempoDe(e), metros: 0, km: [], puntos: [], hueco: 0, inicio: 0, parada: 0, ...previa, fase: previa ? 'pausa' : 'gps', corte: 1, abierta: ahora(), alEnviar };
+  $('carrera').hidden = false; document.body.classList.add('fijo');
+  buscarGps(); mantenerPantalla();
+  car.reloj = setInterval(latido, 250);
+  if (previa && car.total && llevas(car) >= car.total) acabarCarrera(); else pintarCarrera();
+}
+function soltarCarrera(c) {
+  clearInterval(c.reloj);
+  try { (SERVIDOR ? navigator.geolocation : Demo.gps).clearWatch(c.gps); } catch (e) {}
+  if (c.luz) c.luz.release().catch(() => {});
+  c.luz = null;
+}
+function cerrarCarrera(borrar) {
+  const c = car;
+  if (!c) return;
+  soltarCarrera(c); car = null;
+  if (borrar && SERVIDOR) guarda('carrera', '');
+  if (c.url) URL.revokeObjectURL(c.url);
+  $('carrera').hidden = true; $('carrera').replaceChildren(); document.body.classList.remove('fijo');
+}
+async function mantenerPantalla() {
+  const c = car;
+  try { const l = await navigator.wakeLock.request('screen'); if (car === c && c.fase !== 'fin') { c.luz = l; c.seApaga = false; } else l.release(); }
+  catch (e) { c.seApaga = true; }
+  if (car === c) pintarCarrera();
+}
+function buscarGps() {
+  const c = car, g = SERVIDOR ? navigator.geolocation : Demo.gps;
+  if (!g) { c.negado = true; return; }
+  if (c.gps != null) g.clearWatch(c.gps);
+  c.gps = g.watchPosition(p => { if (car === c && !(p.timestamp <= c.sello)) { c.sello = p.timestamp; punto(c, p.coords); } }, e => { if (car === c && e.code === 1) { c.negado = true; pintarCarrera(); } }, { enableHighAccuracy: true, maximumAge: 0, timeout: 30000 });
+}
+/** Suma metros con un filtro sencillo: cada punto del GPS cuenta según lo fiable que dice ser. */
+function punto(c, { latitude: y, longitude: x, accuracy: error }) {
+  const t = ahora(), ultimo = c.puntos[c.puntos.length - 1];
+  c.error = error; c.visto = t; c.negado = false;
+  if (c.fase === 'gps' && error <= 25) { c.fase = 'lista'; pintarCarrera(); }
+  if (c.fase === 'corriendo' && error <= 35) {
+    const e2 = error * error / 4, f = c.filtro;
+    const salto = f && metrosEntre([f.y, f.x], [y, x]) > 40 + error * 2; // aparece en otro sitio: mejor empezar de nuevo ahí
+    if (salto) c.corte = 2;
+    if (!f || salto) { // también el primero, o el primero tras una pausa o un rato sin GPS
+      const d = c.corte === 2 && ultimo ? metrosEntre(ultimo, [y, x]) : 0;
+      if (d / ((t - c.cuando) / 1000) < 7) c.metros += d; // lo que falta se cuenta en línea recta
+      c.filtro = { y, x, v: e2, t }; c.puntos.push([y, x, c.corte]); c.cuando = t; c.corte = 0;
+    } else {
+      f.v += (t - f.t) / 1000 * 9;
+      const k = f.v / (f.v + e2);
+      f.y += k * (y - f.y); f.x += k * (x - f.x); f.v *= 1 - k; f.t = t;
+      const d = metrosEntre(ultimo, [f.y, f.x]);
+      if (d >= PASO) {
+        if (d / ((t - c.cuando) / 1000) < 9) c.metros += d; // más rápido que eso es un salto del GPS
+        c.puntos.push([f.y, f.x, 0]); c.cuando = t;
+      }
+    }
+    const n = Math.floor(c.metros / 1000) - c.km.length;
+    if (n > 0) {
+      const s = (llevas(c) - c.km.reduce((a, b) => a + b, 0)) / n;
+      for (let i = 0; i < n; i++) c.km.push(s);
+      Pito.toca(880, .25); di('Kilómetro ' + c.km.length + '. ' + hablado(s) + '.');
+    }
+  }
+  datosCarrera();
+}
+function latido() {
+  const c = car, s = llevas(c);
+  if (c.fase === 'gps' && !c.tarda && ahora() - c.abierta > 15000) { c.tarda = true; pintarCarrera(); }
+  if (c.fase !== 'corriendo') return;
+  if (c.total && s >= c.total) return acabarCarrera(true);
+  if (c.total >= 600 && !c.mitad && s >= c.total / 2) { c.mitad = 1; di('Vas por la mitad.'); }
+  if (c.total >= 600 && c.mitad === 1 && c.total - s <= 60) { c.mitad = 2; di('Último minuto.'); }
+  if (Date.now() - (c.guardada || 0) > 5000) { c.guardada = Date.now(); guardarCarrera(); }
+  datosCarrera();
+}
+function empezarCarrera() {
+  const c = car, t = ahora();
+  c.inicio = c.inicio ? c.inicio + t - c.parada : t; // al seguir, la pausa no cuenta
+  c.fase = 'corriendo'; c.filtro = null; c.corte = 1;
+  Pito.toca(1040, .5); di(c.puntos.length ? 'Seguimos.' : c.total ? 'Vamos. ' + plural(c.total / 60, 'minuto', 'minutos') + '.' : 'Vamos.');
+  guardarCarrera(); pintarCarrera();
+}
+function pausarCarrera() {
+  const c = car;
+  if (!c || c.fase !== 'corriendo') return;
+  c.parada = ahora(); c.fase = 'pausa';
+  Pito.toca(620, .3); guardarCarrera(); pintarCarrera();
+}
+async function acabarCarrera(sola) {
+  const c = car;
+  if (c.fase === 'corriendo') c.parada = c.total ? Math.min(ahora(), c.inicio + c.total * 1000) : ahora();
+  c.fase = 'fin'; soltarCarrera(c); guardarCarrera();
+  if (sola) { Pito.toca(1040, .9); di('Tiempo. Has hecho ' + enKm(c.metros) + ' kilómetros.'); }
+  pintarCarrera();
+  c.foto = await tarjetaCarrera(c); c.url = URL.createObjectURL(c.foto);
+  if (car === c) pintarCarrera();
+}
+/** El GPS no llega con la página oculta: se anota el rato perdido y se vuelve a pedir todo. */
+function carreraALaVista(vista) {
+  const c = car;
+  if (!c || c.fase === 'fin') return;
+  if (!vista) { c.oculta = ahora(); if (c.fase === 'corriendo') guardarCarrera(); return; }
+  const s = (ahora() - (c.oculta || ahora())) / 1000;
+  if (c.fase === 'corriendo' && s > 8) {
+    c.hueco += s; c.filtro = null; c.corte = 2;
+    aviso('Has estado ' + mmss(s) + ' sin contar kilómetros. No bloquees el móvil.');
+  }
+  Pito.listo(); buscarGps(); mantenerPantalla();
+}
+/** Imagen que ve el míster: recorrido sin calles, kilómetros, tiempo y ritmo. */
+async function tarjetaCarrera(c) {
+  try { await Promise.all(['500', '800'].map(p => document.fonts.load(p + ' 40px Archivo'))); } catch (e) {}
+  const l = h('canvas', { width: 1200, height: 1000 }), x = l.getContext('2d'), A = 660, P = c.puntos, g = Math.PI / 180;
+  for (let i = 0; i < 10; i++) { x.fillStyle = i % 2 ? '#1b6d42' : '#1f7a4a'; x.fillRect(0, i * 100, A, 100); }
+  x.strokeStyle = 'rgba(255,255,255,.3)'; x.lineWidth = 5; x.strokeRect(36, 36, A - 72, 928);
+  x.beginPath(); x.moveTo(36, 500); x.lineTo(A - 36, 500); x.moveTo(A / 2 + 110, 500); x.arc(A / 2, 500, 110, 0, 2 * Math.PI); x.stroke();
+  if (P.length > 1) {
+    const X = P.map(p => p[1] * Math.cos(P[0][0] * g)), Y = P.map(p => -p[0]), a = Math.min(...X), b = Math.max(...X), d = Math.min(...Y), e = Math.max(...Y);
+    const z = Math.min((A - 180) / (b - a || 1e-9), 780 / (e - d || 1e-9), 480 / (120 / 111320)); // lo muy corto no se agranda
+    const Q = P.map((p, i) => [A / 2 + (X[i] - (a + b) / 2) * z, 500 + (Y[i] - (d + e) / 2) * z]);
+    x.lineCap = x.lineJoin = 'round';
+    for (const [ancho, color] of [[26, 'rgba(0,0,0,.28)'], [13, '#fff']]) {
+      x.lineWidth = ancho; x.strokeStyle = color;
+      for (let i = 1, n; i < Q.length; i = n) { // tramos seguidos; lo que no se midió, con puntos
+        const hueco = P[i][2] > 0;
+        x.setLineDash(hueco ? [2, 30] : []); x.beginPath(); x.moveTo(...Q[i - 1]);
+        for (n = i; n < Q.length && (n === i || !(P[n][2] > 0 || hueco)); n++) x.lineTo(...Q[n]);
+        x.stroke();
+      }
+    }
+    x.setLineDash([]); x.fillStyle = '#c8102e'; x.strokeStyle = '#fff'; x.lineWidth = 7;
+    x.beginPath(); x.arc(...Q[0], 17, 0, 2 * Math.PI); x.fill(); x.stroke();
+    x.save(); x.translate(...Q[Q.length - 1]); x.scale(2.7, 2.7); x.lineWidth = 1.5; x.strokeStyle = '#000'; x.fillStyle = '#fff'; // el balón, al final
+    x.beginPath(); x.arc(0, 0, 11, 0, 2 * Math.PI); x.fill(); x.stroke(); x.fillStyle = '#000';
+    const gajos = new Path2D(/d="([^"]+)"/.exec(BALON)[1]); x.fill(gajos); x.stroke(gajos); x.restore();
+  }
+  x.fillStyle = '#fff'; x.fillRect(A, 0, 1200 - A, 1000);
+  const t = (texto, px, peso, y, color, dx = 0) => { x.fillStyle = color || '#000'; x.font = peso + ' ' + px + 'px Archivo, sans-serif'; x.fillText(texto, A + 44 + dx, y, 460 - dx); return x.measureText(texto).width; };
+  t(c.jugador, 66, 800, 104); t(c.titulo, 42, 500, 160, '#56625a'); t('Sesión ' + c.sesion, 42, 500, 212, '#56625a');
+  t('km', 58, 800, 390, '#000', t(enKm(c.metros), 150, 800, 390) + 14);
+  t(mmss(llevas(c)), 92, 800, 520, '#1b6d42'); t(c.total ? 'de ' + mmss(c.total) : 'minutos', 42, 500, 570, '#56625a');
+  t('por km', 42, 500, 690, '#56625a', t(ritmo(c), 92, 800, 690, '#1b6d42') + 16);
+  c.km.slice(0, 5).forEach((s, i) => { t('Km ' + (i + 1), 40, 500, 760 + i * 46, '#56625a'); t(mmss(s), 40, 800, 760 + i * 46, '#000', 130); });
+  if (c.hueco > 15) { x.fillStyle = '#fc0'; x.fillRect(0, 916, A, 84); x.fillStyle = '#000'; x.font = '700 42px Archivo, sans-serif'; x.fillText('Sin GPS durante ' + mmss(c.hueco), 36, 973, A - 72); }
+  return new Promise(si => l.toBlob(si, 'image/jpeg', .9));
+}
+/** Cambia solo las cifras, sin rehacer la pantalla. */
+function datosCarrera() {
+  const c = car, z = $('carrera'), pon = (q, t) => { const n = z.querySelector(q); if (n && n.textContent !== t) n.textContent = t; };
+  const s = llevas(c), sin = !c.visto || ahora() - c.visto > 20000, g = z.querySelector('.gps');
+  pon('.reloj', mmss(c.total ? Math.ceil(Math.max(0, c.total - s)) : s)); pon('.km', enKm(c.metros)); pon('.ritmo', ritmo(c));
+  if (g) { g.className = 'gps ' + (sin ? '' : c.error <= 15 ? 'bien' : c.error <= 35 ? 'regular' : ''); g.lastChild.textContent = sin ? 'Buscando el GPS' : c.error <= 15 ? 'GPS bien' : c.error <= 35 ? 'GPS regular' : 'GPS flojo'; }
+  const b = z.querySelector('.balon');
+  if (b && c.total) { const x = 14 + 324 * Math.min(1, s / c.total); b.style.transform = 'translate(' + x + 'px,42px)'; z.querySelector('.hecho').setAttribute('d', 'M14 42H' + Math.min(x, 318)); }
+}
+function pintarCarrera() {
+  const c = car, z = $('carrera');
+  if (!c) return;
+  const boton = (clase, texto, fn, mas) => h('button', { class: 'boton ' + clase, onclick: fn, ...mas }, texto);
+  const callado = !!lee('callado'), salir = () => { cerrarCarrera(); pintar(); };
+  const alto = (conX) => h('div', { class: 'barra' }, h('h2', null, c.titulo),
+    conX ? h('button', { 'aria-label': 'Cerrar', onclick: salir }, icono('cerrar')) : h('button', { 'aria-label': callado ? 'Activar la voz' : 'Quitar la voz', onclick: () => { guarda('callado', callado ? '' : '1'); try { speechSynthesis.cancel(); } catch (e) {} pintarCarrera(); } }, icono(callado ? 'callado' : 'voz')));
+  const gps = () => h('p', { class: 'gps' }, h('i'), 'Buscando el GPS');
+  const cifras = () => [h('div', { class: 'cifra reloj' }, '0:00'), h('p', { class: 'sub' }, c.fase === 'pausa' ? 'En pausa' : c.total ? 'te quedan' : 'llevas'),
+    h('div', { class: 'datos' }, h('div', null, h('b', { class: 'km' }), h('span', null, 'kilómetros')), h('div', null, h('b', { class: 'ritmo' }), h('span', null, 'minutos por km')))];
+  const campo = () => { if (!c.total) return null; const p = pista(1, 2, true); p.setAttribute('aria-label', 'Tiempo de carrera'); return p; };
+  const mantener = () => {
+    let t; const b = h('button', { class: 'boton mantener' }, h('i'), h('span', null, 'Mantén pulsado para pausar'));
+    const suelta = () => { clearTimeout(t); b.classList.remove('va'); };
+    b.onpointerdown = () => { b.classList.add('va'); t = setTimeout(pausarCarrera, 900); };
+    b.onpointerup = b.onpointercancel = b.onpointerleave = suelta; b.oncontextmenu = e => e.preventDefault(); b.onkeydown = e => { if (e.key === 'Enter') pausarCarrera(); };
+    return b;
+  };
+  const punto = (ic, t) => h('li', null, icono(ic), h('span', null, t));
+  const antes = () => [alto(true),
+    h('div', { class: 'centro' }, h('ul', null, punto('hecho', 'Lleva el móvil en la mano o en el brazo, con la app abierta.'), punto('cerrar', 'No lo bloquees ni cambies de app: dejaría de contar kilómetros.'),
+      punto(c.seApaga ? 'cerrar' : 'hecho', c.seApaga ? 'Tu móvil puede apagar la pantalla solo. Quita el ahorro de batería.' : 'La pantalla no se apaga sola.'), c.total > 0 && punto('hecho', 'A los ' + c.total / 60 + ' minutos te avisa y se para.')), gps()),
+    h('div', { class: 'abajo' }, boton('rojo', 'Empezar', empezarCarrera, { disabled: c.fase === 'gps' && !c.tarda }),
+      h('p', null, c.fase === 'lista' ? 'Listo cuando quieras.' : c.error > 200 ? 'Activa la ubicación exacta de tu navegador en los ajustes del móvil.' : c.tarda ? 'El GPS va flojo. Sal a un sitio abierto o empieza ya.' : 'Espera un momento, al aire libre.'))];
+  const pantallas = {
+    gps: antes, lista: antes,
+    negado: () => [alto(true), h('div', { class: 'centro' }, h('h2', null, 'No puedo usar tu ubicación'),
+      h('p', null, 'En iPhone: Ajustes, Privacidad y seguridad, Localización, y activa tu navegador. En Android: toca el icono que hay junto a la dirección de la página y permite la ubicación.')),
+      h('div', { class: 'abajo' }, boton('rojo', 'Probar otra vez', () => { c.negado = false; c.abierta = ahora(); buscarGps(); pintarCarrera(); }), boton('texto', 'Volver', salir))],
+    corriendo: () => [alto(), campo(), h('div', { class: 'centro' }, cifras(), gps()), h('div', { class: 'abajo' }, mantener(), h('p', null, c.seApaga ? 'Toca la pantalla de vez en cuando para que no se apague.' : 'No bloquees el móvil.'))],
+    pausa: () => [alto(true), campo(), h('div', { class: 'centro pausada' }, cifras(), gps()), h('div', { class: 'abajo' }, boton('rojo', 'Seguir', empezarCarrera), boton('hueco', 'Terminar', () => acabarCarrera()))],
+    fin: () => {
+      const falta = c.total ? c.total - llevas(c) : 0, entera = falta < 1;
+      const enviar = () => { const f = new File([c.foto], 'carrera.jpg', { type: 'image/jpeg' }), fn = c.alEnviar; cerrarCarrera(true); fn([f]); };
+      const borrar = () => hoja('¿Borrar esta carrera?', h('p', null, 'Tendrás que correr otra vez.'), h('button', { class: 'boton rojo', onclick: () => { $('hoja').close(); cerrarCarrera(true); pintar(); } }, 'Sí, borrarla'), h('button', { class: 'boton texto', onclick: () => $('hoja').close() }, 'No'));
+      const seguir = () => { c.fase = 'pausa'; URL.revokeObjectURL(c.url); c.url = ''; c.reloj = setInterval(latido, 250); buscarGps(); mantenerPantalla(); empezarCarrera(); };
+      return [h('div', { class: 'centro' }, h('h2', null, entera ? '¡Hecho!' : 'Te faltan ' + mmss(falta)), c.url ? h('img', { class: 'tarjeta', src: c.url, alt: enKm(c.metros) + ' kilómetros en ' + mmss(llevas(c)) }) : h('p', null, 'Un segundo…')),
+        h('div', { class: 'abajo' }, c.url && (entera ? boton('rojo', 'Enviar', enviar) : [boton('rojo', 'Seguir corriendo', seguir), boton('hueco', 'Enviarla así', enviar)]), c.url && boton('texto', 'Borrarla', borrar))];
+    }
+  };
+  z.replaceChildren(h('div', { class: 'corre' + (c.fase === 'corriendo' ? ' viva' : '') }, ...pantallas[c.negado && (c.fase === 'gps' || c.fase === 'lista') ? 'negado' : c.fase]().flat(2).filter(Boolean)));
+  datosCarrera();
+}
 
 /* ==================== Moverse por la app ==================== */
 function ir(pantalla, mas, reemplaza) {
@@ -914,6 +1184,11 @@ function respiro() {
 const alInicio = () => ir('inicio', null, true);
 addEventListener('popstate', e => {
   // El botón "atrás" del móvil cierra primero lo que haya encima
+  if (car && !$('hoja').open) {
+    try { history.pushState(R, ''); } catch (err) {}
+    if (car.fase === 'corriendo') aviso('Sigue corriendo. Para pausar, mantén pulsado el botón.'); else if (car.fase !== 'fin') { cerrarCarrera(); pintar(); }
+    return;
+  }
   if (cam || $('hoja').open) { cerrarCamara(); if ($('hoja').open) $('hoja').close(); try { history.pushState(R, ''); } catch (err) {} pintar(true); return; }
   R = e.state && e.state.pantalla ? e.state : { pantalla: 'inicio' };
   pintar();
@@ -924,7 +1199,7 @@ function pintar(suave) {
   const P = !D ? R.pantalla : mister() ? 'mister' : R.pantalla === 'codigo' ? 'codigo' : !yo ? 'elegir' : R.pantalla === 'cargando' ? 'inicio' : R.pantalla;
   if (suave && P === 'mister' && (R.pestana === 'ajustes' || document.activeElement.matches('textarea,input'))) return;
   const nueva = JSON.stringify([P, R, yo, sesion, D && D.ejercicios.map(e => series(e)), P === 'ejercicio' ? 0 : D, Cola.lista.length]);
-  if (suave && (nueva === firma || cam)) return;
+  if (suave && (nueva === firma || cam || car)) return;
   firma = nueva;
   const alto = scrollY;
   $('col').className = P === 'mister' ? 'ancho' : '';
@@ -968,13 +1243,15 @@ function pElegir() {
   ];
 }
 /** El campo de la cabecera: el balón avanza con cada ejercicio y acaba en la portería. */
-function pista(n, total) {
+function pista(n, total, quieta) {
   const X = 14, Y = 42, fin = 338, x = total && n >= total ? fin : X + (total ? n / total : 0) * 296;
   const s = '<svg class="pista" viewBox="0 0 360 84" role="img" aria-label="' + n + ' de ' + total + ' ejercicios hechos">' +
     '<g class="cal"><path d="M168 2v80"/><circle cx="168" cy="42" r="22"/><path d="M322 2v80M322 8h-56v68h56M322 25h-26v34h26M266 31a16 16 0 0 0 0 22"/></g>' +
     '<path d="M322 24h28v36h-28M329 24v36M336 24v36M343 24v36M322 33h28M322 42h28M322 51h28" stroke="#fff" stroke-opacity=".7" stroke-width="1.2" fill="none"/><path d="M322 23v38" stroke="#fff" stroke-width="4" stroke-linecap="round"/>' +
     '<path class="senda" d="M' + X + ' ' + Y + 'H310"/>' + (n ? '<path class="hecho" d="M' + X + ' ' + Y + 'H' + Math.min(x, 318) + '"/>' : '') + '<g class="balon">' + BALON + '</g></svg>';
-  const c = h('div', { dibujo: s }).firstChild, b = c.querySelector('.balon'), antes = pista.x == null ? x : pista.x;
+  const c = h('div', { dibujo: s }).firstChild;
+  if (quieta) return c;
+  const b = c.querySelector('.balon'), antes = pista.x == null ? x : pista.x;
   b.style.transform = 'translate(' + antes + 'px,' + Y + 'px)';
   requestAnimationFrame(() => requestAnimationFrame(() => { b.style.transform = 'translate(' + x + 'px,' + Y + 'px)'; }));
   pista.x = x;
@@ -999,6 +1276,7 @@ function pInicio() {
   // Lo que el míster ha mandado repetir, de cualquier sesión
   const repes = D.entregas.map(x => ({ x, e: D.ejercicios.find(y => y.id === x.ejercicioId) }))
     .filter(({ x, e }) => e && x.estado === 'repetir' && x.sesion <= D.sesiones && x.serie <= seriesDe(e) && series(e, x.sesion)[x.serie - 1].clase === 'repetir');
+  const media = D.ejercicios.findIndex(e => esCarrera(e) && !cuenta(estado(e)) && aMedias(e));
   const listos = D.terminadas ? D.terminadas[sesion] || 0 : 0;
   return [
     h('header', { class: 'campo' },
@@ -1015,6 +1293,7 @@ function pInicio() {
     h('div', { class: 'cuerpo' },
       repes.map(({ x, e }) => h('button', { class: 'ojo', onclick: () => { sesion = x.sesion; pista.x = null; ir('ejercicio', { i: D.ejercicios.indexOf(e) }); } },
         tarjeta(), h('p', null, h('b', null, 'Repite ' + (seriesDe(e) > 1 ? 'la serie ' + x.serie + ' de ' : '') + minus(e.titulo) + ', sesión ' + x.sesion), x.comentario && h('br'), x.comentario))),
+      media >= 0 && h('button', { class: 'ojo', onclick: () => ir('ejercicio', { i: media }) }, icono('voz'), h('p', null, h('b', null, 'Tienes una carrera a medias'), h('br'), 'Toca aquí para seguir.')),
       D.nota && h('details', { class: 'nota', open: lee('nota') !== D.nota, ontoggle: ev => { if (!ev.target.open) guarda('nota', D.nota); } }, h('summary', null, 'Nota del míster'), h('p', null, D.nota)),
       h('ol', { class: 'lista' }, D.ejercicios.map((e, k) => h('li', null, h('button', { onclick: () => ir('ejercicio', { i: k }) },
         h('span', { class: 'mini', dibujo: GUIAS[e.guia] ? postal(GUIAS[e.guia]) : '' }), h('span', null, h('b', null, e.titulo), h('small', null, e.nota)), sello(clases(e)))))),
@@ -1048,6 +1327,10 @@ function pEjercicio() {
     if (k) { pintar(); aviso('Enviada. Te falta la serie ' + k + '.'); } else acabar();
     if (van.length < archivos.length) aviso('Solo hacían falta ' + van.length + '. Los demás no se mandan.');
   };
+  const corre = esCarrera(e), calle = corre && lee('donde') !== 'cinta', media = corre && aMedias(e);
+  const correr = () => abrirCarrera(e, elegir(1), media);
+  const cambiarCarrera = () => hoja('Cambiar la carrera', h('p', null, 'Se queda solo la última que mandes.'),
+    h('button', { class: 'boton rojo', onclick: () => { $('hoja').close(); correr(); } }, 'Correr otra vez'), botonArchivo('boton hueco', 'Subir una foto o captura', 'image/*', a => { $('hoja').close(); elegir(1)(a); }));
   const tocar = x => {
     if (!cuenta(x.clase)) return grabar(x.k);
     hoja('Serie ' + x.k, h('p', null, { subiendo: 'Se está subiendo.', enviado: 'Ya la tiene el míster.', visto: 'El míster la ha visto.' }[x.clase]),
@@ -1056,7 +1339,9 @@ function pEjercicio() {
   };
   const saltar = () => sig < 0 ? alInicio() : ir('ejercicio', { i: sig }, true);
   accion(listo && h('button', { class: 'boton rojo', onclick: saltar }, sig < 0 ? 'Volver al inicio' : 'Siguiente: ' + minus(D.ejercicios[sig].titulo)),
-    foto && botonArchivo('boton ' + (listo ? 'texto' : 'rojo'), listo ? 'Cambiar la captura' : 'Subir la captura', 'image/*', elegir(1)),
+    corre && listo && h('button', { class: 'boton texto', onclick: cambiarCarrera }, 'Cambiar la carrera'),
+    calle && !listo && h('button', { class: 'boton rojo', onclick: correr }, media ? 'Seguir la carrera' : 'Empezar a correr'),
+    foto && !(corre && listo) && botonArchivo('boton ' + (listo || calle ? 'texto' : 'rojo'), calle ? 'Subir una captura de otra app' : listo ? 'Cambiar la foto' : 'Subir la foto', 'image/*', elegir(1)),
     !foto && !listo && h('button', { class: 'boton rojo', onclick: () => grabar(f0) }, h('span', { class: 'punto' }), n > 1 ? 'Grabar la serie ' + f0 : 'Grabar'),
     !foto && !listo && botonArchivo('boton texto', faltan > 1 ? 'Ya las tengo grabadas' : n > 1 ? 'Ya la tengo grabada' : 'Ya lo tengo grabado', 'video/*', elegir(f0), { varios: faltan > 1 }),
     !foto && listo && n === 1 && h('button', { class: 'boton texto', onclick: () => grabar(1) }, 'Grabar otra vez'));
@@ -1078,10 +1363,11 @@ function pEjercicio() {
       cabecera && h('div', { class: 'estado' + (clase === 'repetir' ? ' re' : '') },
         h('div', null, marca(clase), cabecera),
         ss.filter(x => x.comentario).map(x => h('p', null, (n > 1 ? 'Serie ' + x.k + ': ' : '') + '«' + x.comentario + '»'))),
-      foto && h('ol', { class: 'pasos' },
-        h('li', null, h('span', null, 'Corre con Strava o la app que uses. También valen el reloj o la cinta.')),
-        h('li', null, h('span', null, 'Al acabar, haz una captura o una foto donde se vean el tiempo y la distancia.')),
-        h('li', null, h('span', null, 'Vuelve aquí y súbela.'))),
+      corre && !listo && h('div', { class: 'elige' }, [['calle', 'En la calle', 'Con GPS'], ['cinta', 'En cinta', 'Con foto']].map(([k, t, s]) =>
+        h('button', { 'aria-pressed': String(calle === (k === 'calle')), onclick: () => { guarda('donde', k); pintar(); } }, t, h('small', null, s)))),
+      foto && !listo && h('ol', { class: 'pasos' }, (calle
+        ? ['La app cuenta el tiempo, los kilómetros y el ritmo.', 'Llévala abierta y no bloquees el móvil: si se apaga la pantalla, deja de contar.', 'Al acabar te hace un resumen y lo mandas.']
+        : ['Haz el ejercicio como siempre.', 'Al acabar, haz una foto a la pantalla donde se vean el tiempo y la distancia.', 'Vuelve aquí y súbela.']).map(t => h('li', null, h('span', null, t)))),
       g && !foto && h('ol', { class: 'pasos' }, g.p.filter(p => p.txt).map(p => h('li', null, h('span', null, p.txt)))),
       !foto && h('div', { class: 'truco' }, icono('camara'), h('p', null, ((g && g.graba) || 'Que se te vea entero.') + crono)))
   ];
@@ -1108,7 +1394,8 @@ function dudas() {
     d('¿Tengo que grabar todas las series?', 'Sí, un vídeo por serie. Al enviar una, la cámara se queda lista para la siguiente. Si es con cada pierna o por cada lado, haz los dos en el mismo vídeo. De los sprints basta con uno por serie.'),
     d('¿Cómo pongo el móvil?', 'De pie, apoyado en una pared o una botella, a unos tres pasos. Tienes 5 segundos para colocarte, o 10 si lo cambias.'),
     d('No me deja usar la cámara', 'Dale a Permitir cuando te pregunte. Si ya dijiste que no, grábalo con la cámara de siempre y pulsa «Ya las tengo grabadas».'),
-    d('¿Y la carrera?', 'Corre con Strava o la app que uses y sube una captura donde se vean el tiempo y la distancia. También vale una foto del reloj o de la cinta.'),
+    d('¿Cómo hago la carrera?', 'En la calle, la app cuenta el tiempo y los kilómetros. Llévala abierta y no bloquees el móvil. En cinta, haz una foto a la pantalla al acabar. También vale una captura de Strava o de tu reloj.'),
+    d('¿Se ve por dónde corro?', 'El míster ve el dibujo del recorrido, los kilómetros y el ritmo. No salen calles ni direcciones.'),
     d('He elegido mal mi nombre', 'En el inicio, toca «Hola, ' + yo + '», arriba a la izquierda, y lo cambias.'),
     d('Me he equivocado de vídeo', 'Entra en ese ejercicio, toca la serie y grábala otra vez. Se queda solo la última.'),
     d('Se me ha cortado internet', 'El vídeo se queda guardado y sigue subiendo cuando vuelvas a abrir la app.'),
@@ -1281,7 +1568,7 @@ function verJugador(j) {
       h('span', { class: 'mini', dibujo: GUIAS[e.guia] ? postal(GUIAS[e.guia]) : '' }), h('span', null, h('b', null, e.titulo), notas && h('small', null, notas)), sello(clasesDe(m, j, s, e))));
   })))));
 }
-const mensajeEnlace = () => 'Chavales, el trabajo de Navidad se manda por aquí:\n' + enlace(D.codigoEquipo) + '\n\n1. Abre el enlace y toca tu nombre.\n2. Dale al botón rojo de abajo. Te va llevando de una serie a la siguiente.\n3. Graba un vídeo de cada serie y envíalo. De la carrera, sube una captura de Strava o la app que uses.\n\nNo hay que instalar nada ni crear cuenta.';
+const mensajeEnlace = () => 'Chavales, el trabajo de Navidad se manda por aquí:\n' + enlace(D.codigoEquipo) + '\n\n1. Abre el enlace y toca tu nombre.\n2. Dale al botón rojo de abajo. Te va llevando de una serie a la siguiente.\n3. Graba un vídeo de cada serie y envíalo.\n4. Para correr, lleva la app abierta y no bloquees el móvil. Si lo haces en cinta, manda una foto de la pantalla.\n\nNo hay que instalar nada ni crear cuenta.';
 function tAjustes() {
   const falta = !D.jugadores.length;
   const B = borrador = borrador || { jugadores: D.jugadores.join('\n'), nota: D.nota, sesiones: D.sesiones, ejercicios: D.ejercicios.map(e => ({ ...e })), tocado: false };
@@ -1307,6 +1594,7 @@ function tAjustes() {
         h('button', { 'aria-label': 'Subir', disabled: !i, onclick: () => mover(-1) }, icono('arriba')), h('button', { 'aria-label': 'Bajar', disabled: i === B.ejercicios.length - 1, onclick: () => mover(1) }, icono('abajo')),
         h('button', { 'aria-label': 'Quitar', onclick: () => { B.ejercicios.splice(i, 1); toca(); pintaEjs(); } }, icono('cerrar')))),
       campo('titulo', 'Nombre del ejercicio'), campo('nota', 'Series y repeticiones'),
+      esCarrera(e) && h('p', { class: 'ayuda' }, 'Si corren en la calle, la app cuenta los minutos que pongas aquí arriba.'),
       h('div', { class: 'trio' }, opcion('Se entrega con', 'tipo', [['video', 'Vídeo'], ['captura', 'Captura o foto']]), opcion('Dibujo', 'guia', [['', 'Sin dibujo'], ...Object.entries(GUIAS).map(([k, g]) => [k, g.n])]),
         e.tipo !== 'captura' && h('label', { class: 'campo2' }, 'Series que se graban', h('input', { type: 'number', min: 1, max: 6, value: e.series || 1, oninput: ev => { e.series = Number(ev.target.value) || 1; toca(); } })),
         e.tipo !== 'captura' && h('label', { class: 'campo2' }, 'Cronómetro (s)', h('input', { type: 'number', min: 0, max: 300, value: e.seg || '', placeholder: 'Sin cronómetro', oninput: ev => { e.seg = Number(ev.target.value) || 0; toca(); }, onchange: pintaEjs })),
@@ -1375,6 +1663,17 @@ const Demo = {
     }
     throw fallo('En la demostración esto no está disponible.', 'demo');
   },
+  /** Reloj y GPS de mentira: la carrera va 40 veces más rápido y da vueltas a un parque. */
+  ahora() { this.t0 = this.t0 || Date.now(); return this.t0 + (Date.now() - this.t0) * 40; },
+  gps: {
+    watchPosition(ok) {
+      return setInterval(() => {
+        const a = Demo.ahora() / 1000 * 2.9 / 170, r = 150 + 38 * Math.sin(3 * a) + 22 * Math.cos(5 * a);
+        ok({ coords: { latitude: 37.4 + r * Math.sin(a) / 111320, longitude: -5.98 + r * Math.cos(a) / 88430, accuracy: 6 } });
+      }, 100);
+    },
+    clearWatch(n) { clearInterval(n); }
+  },
   /** Imita la cámara: el muñeco hace el ejercicio y la app lo graba igual que grabaría a un jugador. */
   camara(ej) {
     const g = GUIAS[ej.guia] || GUIAS.sentadilla, c = h('canvas', { width: 540, height: 960 }), x = c.getContext('2d'), f = c.captureStream(15), pista = f.getTracks()[0];
@@ -1394,7 +1693,7 @@ const Demo = {
     return f;
   },
   barra() {
-    const cambiar = r => async () => { this.rol = r; cerrarCamara(); if ($('hoja').open) $('hoja').close(); borrador = null; R = { pantalla: 'inicio' }; await recargar(); this.barra(); pintar(); scrollTo(0, 0); };
+    const cambiar = r => async () => { this.rol = r; cerrarCamara(); cerrarCarrera(); if ($('hoja').open) $('hoja').close(); borrador = null; R = { pantalla: 'inicio' }; await recargar(); this.barra(); pintar(); scrollTo(0, 0); };
     $('demo').hidden = false;
     $('demo').replaceChildren(h('div', null, h('p', null, 'Demostración: no guarda nada'),
       h('span', null, h('button', { 'aria-pressed': String(this.rol === 'jugador'), onclick: cambiar('jugador') }, 'Jugador'), h('button', { 'aria-pressed': String(this.rol === 'mister'), onclick: cambiar('mister') }, 'Míster'))));
@@ -1431,7 +1730,7 @@ function arrancar() {
 }
 addEventListener('hashchange', () => { D = null; arrancar(); });
 addEventListener('online', () => { Cola.andar(); if (viejo) ponerAlDia(); });
-addEventListener('beforeunload', e => { if (Cola.lista.some(x => !x.error)) e.preventDefault(); });
+addEventListener('beforeunload', e => { if (Cola.lista.some(x => !x.error) || (car && car.fase === 'corriendo')) e.preventDefault(); });
 arrancar();
 </script>
 </body>
