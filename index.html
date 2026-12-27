@@ -104,6 +104,7 @@ button:disabled{opacity:.5;cursor:default}
 .sello{display:grid;justify-items:center;gap:2px;font-size:13px;font-weight:600;color:var(--suave);min-width:62px;text-align:center}
 .sello.visto,.sello.enviado{color:var(--cesped2)}
 .sello .vacio{width:26px;height:26px;border:2.5px solid #9aa69e;border-radius:50%}
+.sello .medio{border-color:var(--cesped);background:conic-gradient(var(--cesped) var(--va),#fff 0)}
 .tarj{width:17px;height:23px;border-radius:3px;background:var(--tarjeta);border:1.5px solid #a88600;transform:rotate(8deg);display:inline-block;flex:none}
 .sube svg{animation:sube 1.1s ease-in-out infinite}
 @keyframes sube{50%{transform:translateY(-4px)}}
@@ -146,6 +147,18 @@ details.nota{padding:0}
 .estado>div{display:flex;gap:12px;align-items:center;font-weight:700}
 .estado .visto,.estado .enviado{color:var(--cesped2)}
 .estado p{overflow-wrap:anywhere}
+
+/* Series de un ejercicio */
+.series{display:grid;grid-template-columns:repeat(auto-fit,minmax(88px,1fr));gap:8px}
+.series button{display:grid;gap:4px;align-content:center;justify-items:center;min-height:72px;padding:8px 4px;border:2px solid var(--linea);border-radius:14px;color:#000;line-height:1.15}
+.series small{display:flex;align-items:center;gap:5px;min-height:20px;font-size:15px;font-weight:600;color:var(--suave)}
+.series .ico svg{width:20px;height:20px}
+.series .toca{border-color:#000}
+.series .subiendo,.series .enviado,.series .visto{background:var(--hierba);border-color:var(--hierba)}
+.series .enviado small,.series .visto small{color:var(--cesped2)}
+.series .repetir,.series .fallo{background:#fff3bf;border-color:var(--tarjeta)}
+.series .repetir small,.series .fallo small{color:#000}
+.series .tarj{width:13px;height:17px}
 
 /* Subida: se ve siempre, en todas las pantallas */
 #subida{border-top:1px solid var(--linea);padding:10px 16px;display:grid;gap:7px;font-size:16px;background:#fff}
@@ -209,13 +222,21 @@ dialog::backdrop{background:rgba(0,0,0,.55)}
 .pest button{flex:1 1 auto;padding:0 8px;white-space:nowrap;min-height:46px;border-radius:12px;font-weight:700;text-align:center;color:#fff}
 .pest [aria-pressed=true]{background:#fff;color:#000}
 .revisar{display:grid;gap:14px;align-content:start}
-.decide{position:sticky;bottom:0;z-index:2;background:#fff;margin:0 -16px;padding:12px 16px calc(14px + env(safe-area-inset-bottom));border-top:1px solid var(--linea)}
-.pantalla{background:#000;border-radius:16px;overflow:hidden;display:grid;place-items:center;min-height:220px;height:min(42vh,560px);color:#fff;position:relative}
+.par{grid-template-areas:"quien" "caja" "mas" "decide";gap:12px}
+.par .quien{grid-area:quien}
+.par .pantalla{grid-area:caja}
+.par .mas{grid-area:mas}
+.decide{grid-area:decide;position:sticky;bottom:0;z-index:2;background:#fff;margin:0 -16px;padding:12px 16px calc(14px + env(safe-area-inset-bottom));border-top:1px solid var(--linea)}
+.pantalla{background:#000;border-radius:16px;overflow:hidden;display:grid;place-items:center;min-height:220px;height:min(46vh,560px);color:#fff;position:relative}
 .pantalla>video,.pantalla>img,.pantalla>.dibujo{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;display:block}
 .pantalla .dibujo{background:var(--hierba)}
 .pantalla .dibujo svg{width:100%;height:100%;display:block}
 .pantalla .aviso2{padding:20px;text-align:center;display:grid;gap:14px;justify-items:center}
 .pantalla a,.pantalla .aviso2 button{color:#fff;font-weight:700;text-decoration:underline;text-underline-offset:3px}
+.cuales{display:flex;gap:8px}
+.cuales button{flex:1;display:flex;align-items:center;justify-content:center;gap:8px;min-height:46px;border:2px solid var(--linea);border-radius:12px;font-weight:700;color:#000}
+.cuales [aria-pressed=true]{border-color:#000;background:#000;color:#fff}
+.cuales .tarj{width:13px;height:17px}
 .frases{display:grid;gap:10px}
 .frases button{min-height:52px;padding:8px 16px;border:2px solid var(--linea);border-radius:12px;font-weight:700;color:#000}
 .frases button:active{border-color:#000}
@@ -248,8 +269,7 @@ tbody th button{width:100%;min-height:50px;padding:6px 10px 6px 0;font-weight:70
   #col.ancho .cuerpo{padding:28px 32px 40px}
   #col.ancho .campo{padding-left:32px;padding-right:32px}
   #app .pantalla{height:min(62vh,600px)}
-  #app .revisar.par{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);grid-template-rows:auto 1fr;gap:20px 32px;align-items:start}
-  #app .par .pantalla{grid-row:1/3}
+  #app .par{grid-template:"caja quien" auto "caja mas" auto "caja decide" 1fr/minmax(0,1.15fr) minmax(0,1fr);gap:20px 32px;align-items:start}
   #app .decide{position:static;margin:0;padding:0;border:0}
   .ajustes{grid-template-columns:1fr 1fr;gap:28px 40px}
   .ajustes .entero{grid-column:1/-1}
@@ -285,6 +305,8 @@ const guarda = (k, v) => { try { localStorage.setItem('sj_' + k, v); } catch (e)
 const fallo = (mensaje, clase) => Object.assign(new Error(mensaje), { clase });
 const quieto = () => matchMedia('(prefers-reduced-motion:reduce)').matches;
 const plural = (n, uno, varios) => n + ' ' + (n === 1 ? uno : varios);
+const unir = a => a.length > 1 ? a.slice(0, -1).join(', ') + ' y ' + a[a.length - 1] : String(a[0]);
+const numeros = n => Array.from({ length: n }, (_, i) => i + 1);
 const minus = t => t[0].toLowerCase() + t.slice(1);
 const dia = f => new Date(f).toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' });
 const uuid = () => crypto.randomUUID ? crypto.randomUUID() : Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2, '0')).join('');
@@ -314,9 +336,9 @@ const ICONOS = {
 };
 const icono = (n, clase) => h('span', { class: 'ico ' + (clase || ''), dibujo: '<svg viewBox="0 0 24 24" aria-hidden="true">' + ICONOS[n] + '</svg>' });
 const tarjeta = () => h('span', { class: 'tarj', role: 'img', 'aria-label': 'Tarjeta amarilla' });
-/** Botón que abre el selector de archivos del móvil. Con camara, abre la cámara de siempre. */
-const botonArchivo = (clase, texto, acepta, alElegir, camara) => {
-  const i = h('input', { type: 'file', accept: acepta, 'aria-label': [].concat(texto).pop(), onclick: () => { i.value = ''; }, onchange: () => { if (i.files[0]) alElegir(i.files[0]); } });
+/** Botón que abre el selector de archivos del móvil. Con camara, abre la cámara de siempre; con varios, deja elegir más de uno. */
+const botonArchivo = (clase, texto, acepta, alElegir, { camara, varios } = {}) => {
+  const i = h('input', { type: 'file', accept: acepta, multiple: !!varios, 'aria-label': [].concat(texto).pop(), onclick: () => { i.value = ''; }, onchange: () => { if (i.files.length) alElegir([...i.files]); } });
   if (camara) i.setAttribute('capture', 'user');
   return h('label', { class: clase }, texto, i);
 };
@@ -355,29 +377,29 @@ const GUIAS = {
     { h: [100, 97], t: 8, a: [101, 150], b: [86, 126], m: [3, 25], n: [10, 22], ms: 170 },
     { h: [100, 95], t: 8, a: [77, 130], b: [121, 143], m: [20, 12], n: [-15, 20], ms: 170, txt: 'Zancada corta, hombros sueltos y brazos acompañando.' },
     { h: [100, 97], t: 8, a: [86, 126], b: [101, 150], m: [10, 22], n: [3, 25], ms: 170 }] },
-  sprint: { n: 'Sprint', corre: 50 / 160, graba: 'Apoya el móvil a un lado y graba uno de los sprints.', p: [
+  sprint: { n: 'Sprint', corre: 50 / 160, graba: 'Apoya el móvil a un lado. De cada serie, graba uno de los sprints.', p: [
     { h: [100, 92], t: 20, a: [128, 126], b: [70, 134], m: [-20, 16], n: [22, 2], ms: 130, txt: 'Inclina un poco el cuerpo y sube la rodilla en cada zancada.' },
     { h: [100, 95], t: 18, a: [104, 149], b: [88, 116], m: [2, 25], n: [10, 20], ms: 110 },
     { h: [100, 92], t: 20, a: [70, 134], b: [128, 126], m: [22, 2], n: [-20, 16], ms: 130, txt: 'Mueve fuerte los brazos. Recupera andando antes del siguiente.' },
     { h: [100, 95], t: 18, a: [88, 116], b: [104, 149], m: [10, 20], n: [2, 25], ms: 110 }] },
-  plancha: { n: 'Plancha frontal', tumbado: 1, graba: 'Pon el móvil en el suelo, a un lado, y graba una serie.', p: [
+  plancha: { n: 'Plancha frontal', tumbado: 1, graba: 'Pon el móvil en el suelo, a un lado.', p: [
     { h: [96, 131], t: 86, a: [52, 146], b: [52, 146], m: [17, 17], n: [17, 17], ms: 900, txt: 'Antebrazos en el suelo, con los codos debajo de los hombros.' },
     { h: [94, 136], t: 82, a: [41, 144], b: [41, 144], m: [17, 17], n: [17, 17], ms: 700, pausa: 2500, txt: 'Levanta las rodillas. Cabeza, cadera y talones en línea; aprieta abdomen y glúteos.' }] },
-  lateral: { n: 'Plancha lateral', tumbado: 1, graba: 'Pon el móvil en el suelo, de frente, y graba una serie por cada lado.', p: [
+  lateral: { n: 'Plancha lateral', tumbado: 1, graba: 'Pon el móvil en el suelo, de frente. Haz los dos lados en el mismo vídeo.', p: [
     { h: [95, 143], t: 73, a: [42, 146], b: [42, 146], m: [6, 19], n: [-30, 10], ms: 900, txt: 'De lado, con el codo debajo del hombro y las piernas estiradas.' },
     { h: [94, 135], t: 80, a: [41, 145], b: [41, 145], m: [6, 21], n: [0, -33], ms: 700, pausa: 2500, txt: 'Sube la cadera hasta formar una línea recta y aguanta. Luego cambia de lado.' }] },
-  sentadilla: { n: 'Sentadilla', graba: 'Ponte de lado, que se te vea entero, y graba una serie.', p: [
+  sentadilla: { n: 'Sentadilla', graba: 'Ponte de lado, que se te vea entero.', p: [
     { h: [100, 97], t: 3, a: [101, 150], b: [97, 150], m: [13, 15], n: [13, 15], ms: 900, pausa: 300, txt: 'Pies a la anchura de los hombros y manos en el pecho.' },
     { h: [77, 124], t: 34, a: [101, 150], b: [97, 150], m: [13, 15], n: [13, 15], ms: 700, pausa: 300, txt: 'Baja como si te sentaras: espalda recta, talones en el suelo y rodillas hacia las puntas de los pies.' }] },
-  zancada: { n: 'Zancada', graba: 'Ponte de lado, que se te vea entero, y graba una serie.', p: [
+  zancada: { n: 'Zancada', graba: 'Ponte de lado, que se te vea entero.', p: [
     { h: [100, 97], t: 2, a: [101, 150], b: [99, 150], m: [2, 33], n: [2, 33], ms: 800, pausa: 300, txt: 'De pie, con el tronco recto.' },
     { h: [100, 119], t: 3, a: [126, 150], b: [64, 146], m: [2, 33], n: [2, 33], ms: 700, pausa: 400, txt: 'Da un paso largo y baja hasta que la rodilla de atrás casi roce el suelo. Vuelve y cambia de pierna.' }] },
-  saltoLateral: { n: 'Saltos laterales a una pierna', frente: 1, sube: 1, palos: [100], graba: 'Ponte de frente y graba una serie con cada pierna.', p: [
+  saltoLateral: { n: 'Saltos laterales a una pierna', frente: 1, sube: 1, palos: [100], graba: 'Ponte de frente. Haz las dos piernas en el mismo vídeo.', p: [
     una(72, 150, 47, 6, 260, 'Ponte a un lado de una línea o un palo, apoyado en una sola pierna.'),
     una(100, 128, 53, 0, 260, 'Salta de lado por encima, sin bajar la otra pierna.'),
     una(128, 150, 47, -6, 260, 'Cae suave, con la rodilla algo flexionada, y vuelve. Al acabar, cambia de pierna.'),
     una(100, 128, 53, 0, 260)] },
-  bulgara: { n: 'Sentadilla búlgara', banco: 1, graba: 'Ponte de lado y graba una serie con cada pierna.', p: [
+  bulgara: { n: 'Sentadilla búlgara', banco: 1, graba: 'Ponte de lado. Haz las dos piernas en el mismo vídeo.', p: [
     { h: [102, 98], t: 5, a: [112, 150], b: [60, 119], m: [14, 14], n: [14, 14], ms: 900, pausa: 300, txt: 'Empeine de la pierna de atrás sobre un banco o una silla estable. El peso, en la de delante.' },
     { h: [92, 122], t: 16, a: [112, 150], b: [60, 119], m: [14, 14], n: [14, 14], ms: 700, pausa: 300, txt: 'Baja recto hasta que el muslo de delante quede casi horizontal y sube empujando con el talón. Luego cambia de pierna.' }] }
 };
@@ -466,25 +488,31 @@ let sesion = 1;
 let R = { pantalla: 'cargando' };     // pantalla actual
 let cargadoEl = 0;
 const mister = () => D && D.rol === 'mister';
-const entregaDe = (jugador, id, s) => D.entregas.find(e => e.jugador === jugador && e.ejercicioId === id && e.sesion === s);
-function estado(id, s = sesion) {
-  const q = Cola.lista.find(x => x.jugador === yo && x.ejercicioId === id && x.sesion === s);
-  if (q) return { clase: q.error ? 'fallo' : 'subiendo' };
-  const e = entregaDe(yo, id, s);
-  return e ? { clase: e.estado, comentario: e.comentario, fecha: e.fecha } : { clase: 'pendiente' };
-}
+const sesiones = () => numeros(D.sesiones);
+const seriesDe = e => e.tipo === 'captura' ? 1 : e.series || 1; // vídeos que se piden: uno por serie
+/** Cómo va cada serie de un ejercicio del jugador de este móvil. */
+const series = (e, s = sesion) => numeros(seriesDe(e)).map(k => {
+  const es = x => x.jugador === yo && x.ejercicioId === e.id && x.sesion === s && x.serie === k, q = Cola.lista.find(es), x = D.entregas.find(es);
+  return q ? { k, clase: q.error ? 'fallo' : 'subiendo' } : x ? { k, clase: x.estado, comentario: x.comentario, fecha: x.fecha } : { k, clase: 'pendiente' };
+});
 const cuenta = c => c === 'subiendo' || c === 'enviado' || c === 'visto';
-const hechos = (s = sesion) => D.ejercicios.filter(e => cuenta(estado(e.id, s).clase)).length;
-const sesiones = () => Array.from({ length: D.sesiones }, (_, i) => i + 1);
+/** Resume en un solo estado los de todas las series de un ejercicio. */
+const juntar = clases => {
+  const van = clases.filter(cuenta).length;
+  return ['fallo', 'repetir'].find(c => clases.includes(c)) || (!van ? 'pendiente' : van < clases.length ? 'parcial' : ['subiendo', 'enviado', 'visto'].find(c => clases.includes(c)));
+};
+const clases = (e, s) => series(e, s).map(x => x.clase);
+const estado = (e, s) => juntar(clases(e, s));
+const hechos = (s = sesion) => D.ejercicios.filter(e => cuenta(estado(e, s))).length;
 /** Siguiente ejercicio sin hacer de la sesión, empezando después de i. -1 si no queda ninguno. */
 function siguiente(i) {
   const n = D.ejercicios.length;
-  for (let k = 1; k <= n; k++) { const j = (i + k + n) % n; if (j !== i && !cuenta(estado(D.ejercicios[j].id).clase)) return j; }
+  for (let k = 1; k <= n; k++) { const j = (i + k + n) % n; if (j !== i && !cuenta(estado(D.ejercicios[j]))) return j; }
   return -1;
 }
 let recientes = [];                   // entregas subidas desde este móvil que quizá el servidor aún no devuelva
 let viejo = false;                    // se enseña lo último guardado porque no había conexión
-const misma = (a, b) => a.jugador === b.jugador && a.ejercicioId === b.ejercicioId && a.sesion === b.sesion;
+const misma = (a, b) => a.jugador === b.jugador && a.ejercicioId === b.ejercicioId && a.sesion === b.sesion && a.serie === b.serie;
 const recordar = () => { if (SERVIDOR) guarda('datos', JSON.stringify({ codigo, yo, D })); };
 async function recargar() {
   const nuevo = await pedir('cargar', { jugador: yo });
@@ -517,12 +545,12 @@ const Cola = {
   },
   async recuperar() {
     const g = await this.bd('readonly', a => a.getAll());
-    for (const x of g || []) if (!this.lista.some(y => y.id === x.id)) this.lista.push({ ...x, datos: new Blob([x.datos], { type: x.tipo }) });
+    for (const x of g || []) if (!this.lista.some(y => y.id === x.id)) this.lista.push({ serie: 1, ...x, datos: new Blob([x.datos], { type: x.tipo }) });
     if (this.lista.length) { this.pintar(); this.andar(); }
   },
   /** Añade un archivo. Con listo, ya viene pequeño de la cámara de la app y se guarda tal cual. */
-  meter(ej, s, archivo, listo) {
-    const it = { id: uuid(), jugador: yo, ejercicioId: ej.id, titulo: ej.titulo, sesion: s, archivo };
+  meter(ej, s, serie, archivo, listo) {
+    const it = { id: uuid(), jugador: yo, ejercicioId: ej.id, titulo: ej.titulo, sesion: s, serie, nombre: ej.titulo + (seriesDe(ej) > 1 ? ', serie ' + serie : ''), archivo };
     this.lista.filter(x => misma(x, it)).forEach(x => this.quitar(x));
     this.lista.push(it);
     // Se prepara y se guarda en el móvil cuanto antes, sin esperar a que suban los anteriores
@@ -542,7 +570,7 @@ const Cola = {
         await this.mandar(it);
         if (this.lista.includes(it)) {
           this.quitar(it); this.van++;
-          const e = { id: it.id, fecha: new Date().toISOString(), jugador: it.jugador, sesion: it.sesion, ejercicio: it.titulo, ejercicioId: it.ejercicioId, estado: 'enviado', comentario: '', tipo: it.tipo };
+          const e = { id: it.id, fecha: new Date().toISOString(), jugador: it.jugador, sesion: it.sesion, serie: it.serie, ejercicio: it.titulo, ejercicioId: it.ejercicioId, estado: 'enviado', comentario: '', tipo: it.tipo };
           recientes = recientes.filter(x => !misma(x, e)).concat(e);
           if (it.jugador === yo) { D.entregas = D.entregas.filter(x => !misma(x, e)).concat(e); recordar(); }
         }
@@ -570,9 +598,9 @@ const Cola = {
     }
     if (a.size > D.maxMb * 1048576) throw fallo('Pesa demasiado. Graba solo una serie desde la app.', 'grande');
     it.tipo = (a.type || 'video/mp4').split(';')[0]; it.bytes = a.size; it.datos = a; it.archivo = null; it.paso = '';
-    const { id, jugador, ejercicioId, titulo, sesion, tipo, bytes } = it;
+    const { id, jugador, ejercicioId, titulo, nombre, sesion, serie, tipo, bytes } = it;
     const crudo = await a.arrayBuffer();
-    if (this.lista.includes(it)) await this.bd('readwrite', x => x.put({ id, jugador, ejercicioId, titulo, sesion, tipo, bytes, datos: crudo }));
+    if (this.lista.includes(it)) await this.bd('readwrite', x => x.put({ id, jugador, ejercicioId, titulo, nombre, sesion, serie, tipo, bytes, datos: crudo }));
   },
   async mandar(it) {
     const T = 8 * 1024 * 1024, partes = Math.max(1, Math.ceil(it.bytes / T));
@@ -580,7 +608,7 @@ const Cola = {
     for (let vuelta = 0; vuelta < partes * 3 + 2 && this.lista.includes(it); vuelta++) {
       const trozo = it.datos.slice(parte * T, (parte + 1) * T), t0 = performance.now();
       this.pintar(); this.barra((parte + .92) / partes, trozo.size * 1.35 / this.velocidad + 6, parte / partes);
-      const r = await pedir('subir', { id: it.id, jugador: it.jugador, ejercicioId: it.ejercicioId, sesion: it.sesion, tipo: it.tipo, bytes: it.bytes, partes, parte, datos: await enBase64(trozo) }, 300000);
+      const r = await pedir('subir', { id: it.id, jugador: it.jugador, ejercicioId: it.ejercicioId, sesion: it.sesion, serie: it.serie, tipo: it.tipo, bytes: it.bytes, partes, parte, datos: await enBase64(trozo) }, 300000);
       if (trozo.size > 500000) this.velocidad = Math.max(40000, trozo.size * 1.35 / Math.max(.5, (performance.now() - t0) / 1000 - 6));
       if (r.hecho) return;
       parte = r.falta;
@@ -600,7 +628,7 @@ const Cola = {
     if (!this.lista.length) return c.replaceChildren();
     if (!it) {
       c.className = 'mal';
-      c.replaceChildren(h('p', null, h('b', null, mal.titulo + ' no se ha subido. '), mal.error), h('div', { class: 'enlaces' },
+      c.replaceChildren(h('p', null, h('b', null, (mal.nombre || mal.titulo) + ' no se ha subido. '), mal.error), h('div', { class: 'enlaces' },
         h('button', { onclick: () => { delete mal.error; this.pintar(); this.andar(); } }, 'Reintentar'),
         h('button', { onclick: () => { this.quitar(mal); this.pintar(); pintar(true); } }, 'Quitar')));
       return;
@@ -608,7 +636,7 @@ const Cola = {
     c.className = '';
     const n = this.lista.filter(x => !x.error).length;
     const texto = this.esperando ? (navigator.onLine === false ? 'Sin conexión. Se subirá solo cuando vuelva.' : 'No llego al servidor. Lo sigo intentando solo.')
-      : (it.paso || 'Subiendo') + ' ' + minus(it.titulo) + (n > 1 ? ' y ' + (n - 1) + ' más' : '');
+      : (it.paso || 'Subiendo') + ' ' + minus(it.nombre || it.titulo) + (n > 1 ? ' y ' + (n - 1) + ' más' : '');
     let b = c.querySelector('.carril');
     if (!b) c.replaceChildren(h('p'), b = h('div', { class: 'carril' }, h('i')));
     c.querySelector('p').textContent = texto;
@@ -642,7 +670,7 @@ const formatoVideo = () => window.MediaRecorder && HTMLCanvasElement.prototype.c
  * Safari, en iPhone, guarda tumbado lo que graba directamente de la cámara delantera (bug 323550 de WebKit).
  */
 function grabarVisor(v, bits, alPintar) {
-  const k = Math.min(1, 854 / Math.max(v.videoWidth, v.videoHeight));
+  const k = Math.min(1, 720 / Math.max(v.videoWidth, v.videoHeight));
   const c = h('canvas', { width: Math.round(v.videoWidth * k / 2) * 2, height: Math.round(v.videoHeight * k / 2) * 2 }), x = c.getContext('2d');
   let vivo = true;
   const pinta = () => {
@@ -688,7 +716,7 @@ async function copiaReducida(file, avance) {
     // En iPhone no se cargan los datos hasta que se le da a reproducir
     await Promise.race([v.play().then(async () => { for (let k = 0; k < 400 && !v.videoWidth; k++) await pausa(30); }), final, new Promise((si, no) => setTimeout(no, 15000))]);
     const dura = isFinite(v.duration) ? v.duration : 60;
-    g = grabarVisor(v, Math.min(1.2e6, 18 * 8388608 / dura), () => avance(v.currentTime / dura));
+    g = grabarVisor(v, Math.min(8e5, 18 * 8388608 / dura), () => avance(v.currentTime / dura));
     alCambiar = () => { if (document.hidden) { v.pause(); if (g.rec.state === 'recording') g.rec.pause(); } else { if (g.rec.state === 'paused') g.rec.resume(); v.play().catch(() => {}); } };
     document.addEventListener('visibilitychange', alCambiar);
     await Promise.race([final, new Promise((si, no) => {
@@ -712,7 +740,7 @@ function reproducir(v, url, alFallar) {
 }
 
 /* ==================== Cámara ==================== */
-const TOPE = 90; // segundos
+const TOPE = 150; // segundos
 const Pito = {
   listo() {
     try {
@@ -730,11 +758,12 @@ const Pito = {
   }
 };
 let cam = null;
-function abrirCamara(ej, alEnviar) {
+/** alEnviar guarda el vídeo y dice qué serie falta (0 si ya están todas). Mientras falte alguna, la cámara sigue abierta. */
+function abrirCamara(ej, serie, alEnviar, alAcabar) {
   Pito.listo();
   const tramos = !ej.seg ? null : ej.lados === 2
     ? [{ s: ej.seg, t: 'Primer lado' }, { s: 7, t: 'Cambia de lado' }, { s: ej.seg, t: 'Segundo lado' }] : [{ s: ej.seg, t: 'Aguanta' }];
-  cam = { ej, alEnviar, tramos, fase: 'abriendo', lado: lee('lado') || 'user', espera: Number(lee('espera')) || 5 };
+  cam = { ej, serie, de: seriesDe(ej), alEnviar, alAcabar, tramos, fase: 'abriendo', lado: lee('lado') || 'user', espera: Number(lee('espera')) || 5 };
   $('camara').hidden = false; document.body.classList.add('fijo');
   encender();
 }
@@ -783,7 +812,7 @@ async function contar() {
 }
 function grabarYa() {
   const c = cam;
-  try { c.g = grabarVisor($('visor'), 8.5e5); } catch (e) { c.fase = 'sin'; return pintarCamara(); }
+  try { c.g = grabarVisor($('visor'), 6e5); } catch (e) { c.fase = 'sin'; return pintarCamara(); }
   c.fase = 'grabando'; c.inicio = performance.now(); c.tramo = 0;
   Pito.toca(1040, .5); pintarCamara();
   const total = c.tramos ? c.tramos.reduce((a, t) => a + t.s, 0) : TOPE;
@@ -822,22 +851,28 @@ function pintarCamara() {
   if (!c) return;
   const salir = () => { cerrarCamara(); pintar(true); };
   const equis = h('button', { class: 'equis', 'aria-label': 'Cerrar la cámara', onclick: salir }, icono('cerrar'));
-  const mandar = (b, listo) => { const f = c.alEnviar; cerrarCamara(); f(b, listo); };
+  const mandar = (b, listo) => {
+    const otra = c.alEnviar(b, listo, c.serie);
+    if (!otra) { cerrarCamara(); return c.alAcabar(); }
+    if (c.url) URL.revokeObjectURL(c.url);
+    c.url = ''; c.serie = otra; c.seguida = true; encender();
+  };
+  const cual = c.de > 1 && 'Serie ' + c.serie + ' de ' + c.de;
   const otras = [
-    botonArchivo('boton rojo', 'Abrir la cámara del móvil', 'video/*', f => mandar(f), true),
-    botonArchivo('boton hueco', 'Elegir de la galería', 'video/*', f => mandar(f)),
+    botonArchivo('boton rojo', 'Abrir la cámara del móvil', 'video/*', ([f]) => mandar(f), { camara: true }),
+    botonArchivo('boton hueco', 'Elegir de la galería', 'video/*', ([f]) => mandar(f)),
     h('button', { class: 'boton texto', style: 'color:#fff', onclick: salir }, 'Volver')];
   const g = GUIAS[c.ej.guia];
   const pantallas = {
     abriendo: () => [h('div', { class: 'aparte' }, h('h2', null, 'Abriendo la cámara'), h('p', null, 'Si te pregunta, dale a Permitir.'), c.tarda && otras)],
     sin: () => [h('div', { class: 'aparte' }, h('h2', null, c.negado ? 'La cámara está bloqueada' : 'Aquí no puedo abrir la cámara'),
-      h('p', null, 'No pasa nada: graba con la cámara de siempre y se sube igual.'), otras)],
+      h('p', null, 'No pasa nada: graba con la cámara de siempre y se sube igual.'), cual && h('p', null, h('b', null, cual)), otras)],
     lista: () => [
-      h('div', { class: 'alto' }, h('div', { class: 'rotulo' }, h('b', null, c.ej.titulo), (g && g.graba) || 'Apoya el móvil y aléjate hasta que se te vea entero.'), equis),
+      h('div', { class: 'alto' }, h('div', { class: 'rotulo' }, h('b', null, c.ej.titulo), cual && h('b', null, cual), c.seguida ? 'La anterior ya se está subiendo. Descansa y dale cuando estés listo.' : (g && g.graba) || 'Apoya el móvil y aléjate hasta que se te vea entero.'), equis),
       h('div', { class: 'bajo' },
         h('div', { class: 'margen' }, 'Tiempo para colocarte', [5, 10].map(n => h('button', { 'aria-pressed': String(c.espera === n), onclick: () => { c.espera = n; guarda('espera', n); pintarCamara(); } }, n + ' s'))),
         h('div', { class: 'linea' },
-          botonArchivo('lat', [icono('galeria'), 'Galería'], 'video/*', f => mandar(f)),
+          botonArchivo('lat', [icono('galeria'), 'Galería'], 'video/*', ([f]) => mandar(f)),
           h('button', { class: 'disparo', 'aria-label': 'Grabar', onclick: contar }, h('i')),
           h('button', { class: 'lat', onclick: () => { c.lado = c.lado === 'user' ? 'environment' : 'user'; guarda('lado', c.lado); encender(); } }, icono('girar'), 'Girar')))],
     cuenta: () => [
@@ -879,7 +914,7 @@ function respiro() {
 const alInicio = () => ir('inicio', null, true);
 addEventListener('popstate', e => {
   // El botón "atrás" del móvil cierra primero lo que haya encima
-  if (cam || $('hoja').open) { cerrarCamara(); if ($('hoja').open) $('hoja').close(); try { history.pushState(R, ''); } catch (err) {} return; }
+  if (cam || $('hoja').open) { cerrarCamara(); if ($('hoja').open) $('hoja').close(); try { history.pushState(R, ''); } catch (err) {} pintar(true); return; }
   R = e.state && e.state.pantalla ? e.state : { pantalla: 'inicio' };
   pintar();
 });
@@ -888,7 +923,7 @@ let firma = '';
 function pintar(suave) {
   const P = !D ? R.pantalla : mister() ? 'mister' : R.pantalla === 'codigo' ? 'codigo' : !yo ? 'elegir' : R.pantalla === 'cargando' ? 'inicio' : R.pantalla;
   if (suave && P === 'mister' && (R.pestana === 'ajustes' || document.activeElement.matches('textarea,input'))) return;
-  const nueva = JSON.stringify([P, R, yo, sesion, D && D.ejercicios.map(e => estado(e.id)), P === 'ejercicio' ? 0 : D, Cola.lista.length]);
+  const nueva = JSON.stringify([P, R, yo, sesion, D && D.ejercicios.map(e => series(e)), P === 'ejercicio' ? 0 : D, Cola.lista.length]);
   if (suave && (nueva === firma || cam)) return;
   firma = nueva;
   const alto = scrollY;
@@ -946,8 +981,13 @@ function pista(n, total) {
   return c;
 }
 const BALON = '<circle r="11" fill="#fff" stroke="#000" stroke-width="1.5"/><path d="M0 -5l4.8 3.5 -1.8 5.6h-6l-1.8 -5.6zM0 -5v-5.5M4.8 -1.5l5.2 -1.7M3 4.1l3.3 4.6M-3 4.1l-3.3 4.6M-4.8 -1.5l-5.2 -1.7" fill="#000" stroke="#000" stroke-width="1.2" stroke-linejoin="round"/>';
-const SELLOS = { pendiente: ['', ''], subiendo: ['subir', 'Subiendo'], enviado: ['hecho', 'Enviado'], visto: ['doble', 'Visto'], repetir: ['', 'Repetir'], fallo: ['cerrar', 'No subido'] };
-const sello = c => h('span', { class: 'sello ' + c }, c === 'pendiente' ? h('span', { class: 'vacio', role: 'img', 'aria-label': 'Pendiente' }) : c === 'repetir' ? tarjeta() : icono(SELLOS[c][0], c === 'subiendo' ? 'sube' : ''), SELLOS[c][1]);
+const SELLOS = { pendiente: '', parcial: '', subiendo: 'subir', enviado: 'hecho', visto: 'doble', repetir: '', fallo: 'cerrar' };
+const marca = c => c === 'repetir' ? tarjeta() : SELLOS[c] && icono(SELLOS[c], c === 'subiendo' ? 'sube' : '');
+/** Marca de un ejercicio en la lista, a partir del estado de cada serie. */
+const sello = cs => {
+  const c = juntar(cs), van = cs.filter(cuenta).length, t = { parcial: van + ' de ' + cs.length, subiendo: 'Subiendo', enviado: 'Enviado', visto: 'Visto', repetir: 'Repetir', fallo: 'No subido' }[c];
+  return h('span', { class: 'sello ' + c }, c === 'pendiente' ? h('span', { class: 'vacio', role: 'img', 'aria-label': 'Pendiente' }) : c === 'parcial' ? h('span', { class: 'vacio medio', style: '--va:' + 100 * van / cs.length + '%' }) : marca(c), t);
+};
 
 function pInicio() {
   const total = D.ejercicios.length, n = hechos(), todo = total > 0 && n >= total;
@@ -957,7 +997,8 @@ function pInicio() {
   else if (otra) accion(h('button', { class: 'boton rojo', onclick: () => { sesion = otra; pista.x = null; pintar(); scrollTo(0, 0); } }, 'Ir a la sesión ' + otra));
   else accion(h('button', { class: 'boton texto', onclick: compartir }, 'Decirlo en el grupo'));
   // Lo que el míster ha mandado repetir, de cualquier sesión
-  const repes = D.entregas.filter(e => e.estado === 'repetir' && estado(e.ejercicioId, e.sesion).clase === 'repetir' && D.ejercicios.some(x => x.id === e.ejercicioId) && e.sesion <= D.sesiones);
+  const repes = D.entregas.map(x => ({ x, e: D.ejercicios.find(y => y.id === x.ejercicioId) }))
+    .filter(({ x, e }) => e && x.estado === 'repetir' && x.sesion <= D.sesiones && x.serie <= seriesDe(e) && series(e, x.sesion)[x.serie - 1].clase === 'repetir');
   const listos = D.terminadas ? D.terminadas[sesion] || 0 : 0;
   return [
     h('header', { class: 'campo' },
@@ -972,11 +1013,11 @@ function pInicio() {
       return h('button', { 'aria-pressed': String(s === sesion), onclick: () => { sesion = s; pista.x = null; pintar(); } }, 'Sesión ' + s, h('small', null, k >= total ? 'Terminada' : k + ' de ' + total));
     })),
     h('div', { class: 'cuerpo' },
-      repes.map(e => h('button', { class: 'ojo', onclick: () => { sesion = e.sesion; pista.x = null; ir('ejercicio', { i: D.ejercicios.findIndex(x => x.id === e.ejercicioId) }); } },
-        tarjeta(), h('p', null, h('b', null, 'Repite ' + minus(e.ejercicio) + ' de la sesión ' + e.sesion), e.comentario && h('br'), e.comentario))),
+      repes.map(({ x, e }) => h('button', { class: 'ojo', onclick: () => { sesion = x.sesion; pista.x = null; ir('ejercicio', { i: D.ejercicios.indexOf(e) }); } },
+        tarjeta(), h('p', null, h('b', null, 'Repite ' + (seriesDe(e) > 1 ? 'la serie ' + x.serie + ' de ' : '') + minus(e.titulo) + ', sesión ' + x.sesion), x.comentario && h('br'), x.comentario))),
       D.nota && h('details', { class: 'nota', open: lee('nota') !== D.nota, ontoggle: ev => { if (!ev.target.open) guarda('nota', D.nota); } }, h('summary', null, 'Nota del míster'), h('p', null, D.nota)),
       h('ol', { class: 'lista' }, D.ejercicios.map((e, k) => h('li', null, h('button', { onclick: () => ir('ejercicio', { i: k }) },
-        h('span', { class: 'mini', dibujo: GUIAS[e.guia] ? postal(GUIAS[e.guia]) : '' }), h('span', null, h('b', null, e.titulo), h('small', null, e.nota)), sello(estado(e.id).clase))))),
+        h('span', { class: 'mini', dibujo: GUIAS[e.guia] ? postal(GUIAS[e.guia]) : '' }), h('span', null, h('b', null, e.titulo), h('small', null, e.nota)), sello(clases(e)))))),
       listos > 0 && h('p', { class: 'equipo' }, plural(listos, 'jugador ha', 'jugadores han') + ' terminado ya la sesión ' + sesion + '.'))
   ];
 }
@@ -989,41 +1030,60 @@ function pEjercicio() {
   guarda('nota', D.nota); // si ya está con un ejercicio, la nota está leída
   const i = R.i, e = D.ejercicios[i];
   if (!e) { R = { pantalla: 'inicio' }; return pInicio(); }
-  const g = GUIAS[e.guia], est = estado(e.id), listo = cuenta(est.clase), foto = e.tipo === 'captura', sig = siguiente(i);
-  const recibir = (archivo, pequeno) => {
-    Cola.meter(e, sesion, archivo, pequeno);
+  const g = GUIAS[e.guia], foto = e.tipo === 'captura', ss = series(e), n = ss.length, clase = estado(e), listo = cuenta(clase), sig = siguiente(i);
+  const falta = () => series(e).findIndex(x => !cuenta(x.clase)) + 1; // primera serie sin mandar; 0 si están todas
+  const f0 = falta(), faltan = ss.filter(x => !cuenta(x.clase)).length;
+  const acabar = () => {
     const s = siguiente(i);
     if (s < 0) return ir('fin', null, true);
     ir('ejercicio', { i: s }, true);
     aviso('Enviado. Ahora, ' + minus(D.ejercicios[s].titulo) + '.');
   };
+  const meter = (archivo, pequeno, k) => { Cola.meter(e, sesion, k, archivo, pequeno); return falta(); };
+  const grabar = k => abrirCamara(e, k, meter, acabar);
+  /** De la galería: el primero va a la serie k y los demás, a las que falten. */
+  const elegir = k => archivos => {
+    const van = archivos.slice(0, Math.max(1, faltan));
+    van.forEach(a => { k = meter(a, false, k); });
+    if (k) { pintar(); aviso('Enviada. Te falta la serie ' + k + '.'); } else acabar();
+    if (van.length < archivos.length) aviso('Solo hacían falta ' + van.length + '. Los demás no se mandan.');
+  };
+  const tocar = x => {
+    if (!cuenta(x.clase)) return grabar(x.k);
+    hoja('Serie ' + x.k, h('p', null, { subiendo: 'Se está subiendo.', enviado: 'Ya la tiene el míster.', visto: 'El míster la ha visto.' }[x.clase]),
+      h('button', { class: 'boton rojo', onclick: () => { $('hoja').close(); grabar(x.k); } }, 'Grabarla otra vez'),
+      botonArchivo('boton texto', 'Cambiarla por una de la galería', 'video/*', a => { $('hoja').close(); elegir(x.k)(a); }));
+  };
   const saltar = () => sig < 0 ? alInicio() : ir('ejercicio', { i: sig }, true);
-  const hacer = foto
-    ? [botonArchivo('boton ' + (listo ? 'texto' : 'rojo'), listo ? 'Cambiar la captura' : 'Subir la captura', 'image/*', recibir)]
-    : [h('button', { class: 'boton ' + (listo ? 'texto' : 'rojo'), onclick: () => abrirCamara(e, recibir) }, !listo && h('span', { class: 'punto' }), listo ? 'Grabar otra vez' : 'Grabar'),
-      !listo && botonArchivo('boton texto', 'Ya lo tengo grabado', 'video/*', recibir)];
-  accion(listo && h('button', { class: 'boton rojo', onclick: saltar }, sig < 0 ? 'Volver al inicio' : 'Siguiente: ' + minus(D.ejercicios[sig].titulo)), ...hacer);
-  const cuando = est.fecha ? ' el ' + dia(est.fecha) : '';
-  const cabecera = { subiendo: 'Se está subiendo. Puedes seguir con el siguiente.', enviado: 'Enviado' + cuando, visto: 'El míster lo ha visto', repetir: 'El míster quiere que lo repitas', fallo: 'No se ha subido. Prueba otra vez.' }[est.clase];
+  accion(listo && h('button', { class: 'boton rojo', onclick: saltar }, sig < 0 ? 'Volver al inicio' : 'Siguiente: ' + minus(D.ejercicios[sig].titulo)),
+    foto && botonArchivo('boton ' + (listo ? 'texto' : 'rojo'), listo ? 'Cambiar la captura' : 'Subir la captura', 'image/*', elegir(1)),
+    !foto && !listo && h('button', { class: 'boton rojo', onclick: () => grabar(f0) }, h('span', { class: 'punto' }), n > 1 ? 'Grabar la serie ' + f0 : 'Grabar'),
+    !foto && !listo && botonArchivo('boton texto', faltan > 1 ? 'Ya las tengo grabadas' : n > 1 ? 'Ya la tengo grabada' : 'Ya lo tengo grabado', 'video/*', elegir(f0), { varios: faltan > 1 }),
+    !foto && listo && n === 1 && h('button', { class: 'boton texto', onclick: () => grabar(1) }, 'Grabar otra vez'));
+  const fecha = ss.map(x => x.fecha || '').sort().pop(), malas = ss.filter(x => x.clase === clase).map(x => x.k), laSerie = malas.length > 1 ? 'las series ' + unir(malas) : 'la serie ' + malas[0];
+  const cabecera = { subiendo: (n > 1 ? 'Se están' : 'Se está') + ' subiendo. Puedes seguir con el siguiente.', enviado: 'Enviado' + (fecha ? ' el ' + dia(fecha) : ''), visto: 'El míster lo ha visto',
+    repetir: 'El míster quiere que ' + (n > 1 ? 'repitas ' + laSerie : 'lo repitas'), fallo: n > 1 ? 'No se ha subido ' + laSerie + '. Prueba otra vez.' : 'No se ha subido. Prueba otra vez.' }[clase];
   const crono = !e.seg || foto ? '' : e.lados === 2 ? ' El cronómetro te avisa para cambiar de lado y se para solo.' : ' Se para solo a los ' + e.seg + ' segundos.';
   return [
     h('div', { class: 'cima' },
       h('button', { 'aria-label': 'Volver', onclick: () => history.length > 1 && history.state ? history.back() : alInicio() }, icono('atras')),
-      h('div', { class: 'donde' }, h('div', { class: 'tramos' }, D.ejercicios.map((x, k) => { const c = estado(x.id).clase; return h('i', { class: k === i ? 'yo' : cuenta(c) ? 'si' : c === 'repetir' ? 're' : '' }); })),
+      h('div', { class: 'donde' }, h('div', { class: 'tramos' }, D.ejercicios.map((x, k) => { const c = estado(x); return h('i', { class: k === i ? 'yo' : cuenta(c) ? 'si' : c === 'repetir' ? 're' : '' }); })),
         h('p', null, 'Sesión ' + sesion + ': ' + (i + 1) + ' de ' + D.ejercicios.length)),
       !listo && sig >= 0 ? h('button', { style: 'padding:0 8px', onclick: saltar }, 'Saltar') : h('span')),
     g && animado(e.guia, g.tumbado ? 'mov bajo' : 'mov'),
     h('div', { class: 'cuerpo' },
       h('div', null, h('h1', { style: 'font-size:36px' }, e.titulo), h('p', { class: 'dosis' }, e.nota)),
-      cabecera && h('div', { class: 'estado' + (est.clase === 'repetir' ? ' re' : '') },
-        h('div', null, est.clase === 'repetir' ? tarjeta() : icono(SELLOS[est.clase][0], est.clase), cabecera),
-        est.comentario && h('p', null, '«' + est.comentario + '»')),
+      n > 1 && h('div', { class: 'series' }, ss.map(x => h('button', { class: x.clase + (x.k === f0 ? ' toca' : ''), onclick: () => tocar(x) }, h('b', null, 'Serie ' + x.k),
+        h('small', null, marca(x.clase), { pendiente: x.k === f0 ? 'Te toca' : 'Pendiente', subiendo: 'Subiendo', enviado: 'Enviada', visto: 'Vista', repetir: 'Repetir', fallo: 'No subida' }[x.clase])))),
+      cabecera && h('div', { class: 'estado' + (clase === 'repetir' ? ' re' : '') },
+        h('div', null, marca(clase), cabecera),
+        ss.filter(x => x.comentario).map(x => h('p', null, (n > 1 ? 'Serie ' + x.k + ': ' : '') + '«' + x.comentario + '»'))),
       foto && h('ol', { class: 'pasos' },
         h('li', null, h('span', null, 'Corre con Strava o la app que uses. También valen el reloj o la cinta.')),
         h('li', null, h('span', null, 'Al acabar, haz una captura o una foto donde se vean el tiempo y la distancia.')),
         h('li', null, h('span', null, 'Vuelve aquí y súbela.'))),
       g && !foto && h('ol', { class: 'pasos' }, g.p.filter(p => p.txt).map(p => h('li', null, h('span', null, p.txt)))),
-      !foto && h('div', { class: 'truco' }, icono('camara'), h('p', null, ((g && g.graba) || 'Que se te vea entero. Graba una serie.') + crono)))
+      !foto && h('div', { class: 'truco' }, icono('camara'), h('p', null, ((g && g.graba) || 'Que se te vea entero.') + crono)))
   ];
 }
 function pFin() {
@@ -1045,13 +1105,14 @@ function dudas() {
   const d = (p, r) => h('details', { name: 'dudas' }, h('summary', null, p), h('p', null, r));
   hoja('Dudas', h('div', { class: 'dudas' },
     d('¿Qué tengo que hacer?', 'Dale siempre al botón rojo de abajo. Te va llevando de un ejercicio al siguiente.'),
-    d('¿Tengo que grabar todas las series?', 'No. Hazlas todas, pero graba solo una. Si es con cada pierna o por cada lado, graba una de cada.'),
+    d('¿Tengo que grabar todas las series?', 'Sí, un vídeo por serie. Al enviar una, la cámara se queda lista para la siguiente. Si es con cada pierna o por cada lado, haz los dos en el mismo vídeo. De los sprints basta con uno por serie.'),
     d('¿Cómo pongo el móvil?', 'De pie, apoyado en una pared o una botella, a unos tres pasos. Tienes 5 segundos para colocarte, o 10 si lo cambias.'),
-    d('No me deja usar la cámara', 'Dale a Permitir cuando te pregunte. Si ya dijiste que no, grábalo con la cámara de siempre y pulsa «Ya lo tengo grabado».'),
+    d('No me deja usar la cámara', 'Dale a Permitir cuando te pregunte. Si ya dijiste que no, grábalo con la cámara de siempre y pulsa «Ya las tengo grabadas».'),
     d('¿Y la carrera?', 'Corre con Strava o la app que uses y sube una captura donde se vean el tiempo y la distancia. También vale una foto del reloj o de la cinta.'),
     d('He elegido mal mi nombre', 'En el inicio, toca «Hola, ' + yo + '», arriba a la izquierda, y lo cambias.'),
-    d('Me he equivocado de vídeo', 'Entra en ese ejercicio y pulsa «Grabar otra vez». Se queda solo el último.'),
+    d('Me he equivocado de vídeo', 'Entra en ese ejercicio, toca la serie y grábala otra vez. Se queda solo la última.'),
     d('Se me ha cortado internet', 'El vídeo se queda guardado y sigue subiendo cuando vuelvas a abrir la app.'),
+    d('¿Gasta muchos datos?', 'Unos 90 MB por sesión. Si vas justo, hazlo con wifi.'),
     d('¿Qué son las marcas?', 'Una marca: enviado. Dos marcas: el míster lo ha visto. Tarjeta amarilla: hay que repetirlo.'),
     d('¿Quién ve mis vídeos?', 'El cuerpo técnico y quien lleva la app. El resto del equipo no. Tampoco se guardan en tu galería.')));
 }
@@ -1060,10 +1121,28 @@ function dudas() {
 const BIEN = ['Muy bien', 'Sigue así', 'Mejor que la última vez'];
 const MAL = ['Baja más', 'Espalda recta', 'Más despacio', 'Haz la serie completa', 'Que se te vea entero'];
 let rev = { filtro: '', despues: [] }, borrador = null;
-const completas = (j, s) => D.ejercicios.filter(e => { const x = entregaDe(j, e.id, s); return x && x.estado !== 'repetir'; }).length;
+const clave = (j, s, id) => j + '|' + s + '|' + id;
+/** Entregas juntas por jugador, sesión y ejercicio, con sus series por orden. */
+function juntas() {
+  const m = new Map();
+  D.entregas.forEach(x => { const k = clave(x.jugador, x.sesion, x.ejercicioId); if (!m.has(k)) m.set(k, []); m.get(k).push(x); });
+  m.forEach(xs => xs.sort((a, b) => a.serie - b.serie));
+  return m;
+}
+const clasesDe = (m, j, s, e) => numeros(seriesDe(e)).map(k => ((m.get(clave(j, s, e.id)) || []).find(x => x.serie === k) || { estado: 'pendiente' }).estado);
+const completas = (m, j, s) => D.ejercicios.filter(e => cuenta(juntar(clasesDe(m, j, s, e)))).length;
+const empezada = (m, j, s) => D.ejercicios.some(e => m.has(clave(j, s, e.id)));
+/** Lo que se ve y se responde de una vez: todas las series de un ejercicio. */
+function grupo(xs) {
+  const x = xs[0], ej = D.ejercicios.find(e => e.id === x.ejercicioId);
+  return { xs, de: Math.max(ej ? seriesDe(ej) : 1, xs[xs.length - 1].serie), clave: clave(x.jugador, x.sesion, x.ejercicioId), jugador: x.jugador, sesion: x.sesion, ejercicio: x.ejercicio, ejercicioId: x.ejercicioId, fecha: xs.map(y => y.fecha).sort()[0] };
+}
+/** Primero lo que está entero y, dentro de eso, lo más antiguo. */
+const porRevisar = () => [...juntas().values()].filter(xs => xs.some(x => x.estado === 'enviado')).map(grupo)
+  .sort((a, b) => (a.xs.length < a.de) - (b.xs.length < b.de) || (a.fecha < b.fecha ? -1 : 1));
 const enlace = c => (SERVIDOR ? location.href.split('#')[0] : 'https://usuario.github.io/navidad/') + '#' + c;
 function pMister() {
-  const t = R.pestana || (D.jugadores.length && D.ejercicios.length ? 'revisar' : 'ajustes'), sin = D.entregas.filter(e => e.estado === 'enviado').length;
+  const t = R.pestana || (D.jugadores.length && D.ejercicios.length ? 'revisar' : 'ajustes'), sin = porRevisar().length;
   const ver = p => { calla(); R = { pantalla: 'inicio', pestana: p }; try { history.replaceState(R, ''); } catch (e) {} pintar(); scrollTo(0, 0); };
   const actualizar = h('button', { class: 'redondo', 'aria-label': 'Actualizar', onclick: async () => { actualizar.disabled = true; try { await recargar(); aviso('Actualizado'); pintar(); } catch (e) { aviso(e.message); } actualizar.disabled = false; } }, icono('actualizar'));
   return [
@@ -1073,7 +1152,7 @@ function pMister() {
     { revisar: tRevisar, equipo: tEquipo, ajustes: tAjustes }[t]()
   ];
 }
-/* Los vídeos se piden al servidor y se ven aquí mismo. Se adelantan los dos siguientes para no esperar. */
+/* Los vídeos se piden al servidor y se ven aquí mismo. Se adelantan los siguientes para no esperar. */
 const medios = new Map();
 function medio(e) {
   if (!medios.has(e.id)) {
@@ -1084,105 +1163,125 @@ function medio(e) {
     })();
     p.catch(() => medios.delete(e.id));
     medios.set(e.id, p);
-    if (medios.size > 10) { const [k, v] = medios.entries().next().value; medios.delete(k); v.then(m => m.url && URL.revokeObjectURL(m.url)).catch(() => {}); }
+    if (medios.size > 14) { const [k, v] = medios.entries().next().value; medios.delete(k); v.then(m => m.url && URL.revokeObjectURL(m.url)).catch(() => {}); }
   }
   return medios.get(e.id);
 }
-function pantallaVideo(e) {
-  const c = h('div', { class: 'pantalla' }, h('p', null, 'Cargando…'));
+/** Enseña una entrega en la caja c. alAcabar se llama al terminar el vídeo; sin él, se repite. */
+function ponVideo(c, e, alAcabar) {
+  c.dataset.id = e.id;
+  c.replaceChildren(h('p', null, 'Cargando…'));
   const porDrive = h('button', { onclick: async () => {
     porDrive.disabled = true;
     try { const u = await pedir('abrirEnDrive', { id: e.id }); c.replaceChildren(h('div', { class: 'aviso2' }, h('p', null, 'Drive puede tardar unos minutos en prepararlo.'), h('a', { href: u, target: '_blank', rel: 'noopener' }, 'Abrir el vídeo'))); }
     catch (x) { aviso(x.message); porDrive.disabled = false; }
   } }, 'Verlo en Google Drive');
   const cargar = () => medio(e).then(m => {
+    if (c.dataset.id !== e.id) return; // ya está viendo otra serie
     if (m.muneco) return c.replaceChildren(animado(m.muneco, 'dibujo'));
     if (m.tipo.startsWith('image/')) return c.replaceChildren(h('img', { src: m.url, alt: 'Captura de ' + e.jugador }));
-    const v = h('video', { controls: true, loop: true, muted: true, autoplay: true, playsInline: true });
+    const v = h('video', { controls: true, loop: !alAcabar, muted: true, autoplay: true, playsInline: true, onended: alAcabar });
     c.replaceChildren(v);
     reproducir(v, m.url, () => c.replaceChildren(h('div', { class: 'aviso2' }, h('p', null, 'Este aparato no reproduce el formato de este vídeo.'), porDrive)));
-  }).catch(x => c.replaceChildren(h('div', { class: 'aviso2' }, h('p', null, x.message), h('button', { onclick: () => { c.replaceChildren(h('p', null, 'Cargando…')); cargar(); } }, 'Probar otra vez'))));
+  }).catch(x => c.dataset.id === e.id && c.replaceChildren(h('div', { class: 'aviso2' }, h('p', null, x.message), h('button', { onclick: () => { c.replaceChildren(h('p', null, 'Cargando…')); cargar(); } }, 'Probar otra vez'))));
   cargar();
-  return c;
 }
-/** Vídeo y respuesta del míster. alAcabar se llama en cuanto decide; volver, si cancela dentro de una hoja. */
-function ficha(e, alAcabar, enlaces, volver) {
+/**
+ * Las series de un ejercicio y la respuesta del míster. Se ven seguidas y se responde una vez:
+ * "Bien" vale para todas; "Repetir" y "Comentar" son para la que está viendo, y las demás se dan por vistas.
+ * alAcabar se llama en cuanto decide; volver, si cancela dentro de una hoja.
+ */
+function ficha(g, alAcabar, enlaces, volver) {
+  let x = g.xs.find(y => y.estado === 'enviado') || g.xs[0];
+  const caja = h('div', { class: 'pantalla' }), cuales = h('div', { class: 'cuales' });
+  const ver = y => {
+    x = y;
+    ponVideo(caja, x, g.xs.length > 1 && (() => ver(g.xs[(g.xs.indexOf(x) + 1) % g.xs.length])));
+    cuales.replaceChildren(...numeros(g.de).map(k => {
+      const z = g.xs.find(w => w.serie === k);
+      return h('button', { disabled: !z, 'aria-pressed': String(z === x), onclick: () => ver(z) }, z && z.estado === 'repetir' && tarjeta(), 'Serie ' + k);
+    }));
+  };
+  ver(x);
   const responder = (estado, comentario) => {
     calla();
-    const antes = { estado: e.estado, comentario: e.comentario };
-    e.estado = estado; e.comentario = comentario; // se da por hecho y se pasa al siguiente
-    pedir('revisar', { ids: [e.id], estado, comentario }).catch(x => { Object.assign(e, antes); aviso('No se ha guardado lo de ' + e.jugador + '. ' + x.message); pintar(true); });
+    const otras = g.xs.filter(y => y !== x && y.estado === 'enviado'), antes = [x, ...otras].map(y => ({ y, estado: y.estado, comentario: y.comentario }));
+    x.estado = estado; x.comentario = comentario; // se da por hecho y se pasa al siguiente
+    otras.forEach(y => { y.estado = 'visto'; });
+    pedir('revisar', { ids: [x.id], estado, comentario, vistos: otras.map(y => y.id) })
+      .catch(er => { antes.forEach(({ y, ...a }) => Object.assign(y, a)); aviso('No se ha guardado lo de ' + g.jugador + '. ' + er.message); pintar(true); });
     if (!volver) $('hoja').close();
     alAcabar(); respiro();
   };
   const preguntar = (estado, titulo, frases, boton) => {
-    const texto = h('input', { type: 'text', id: 'comentario', maxLength: 500, placeholder: 'O escríbelo tú', value: e.comentario || '' });
+    const texto = h('input', { type: 'text', id: 'comentario', maxLength: 500, placeholder: 'O escríbelo tú', value: x.comentario || '' });
     hoja(titulo, h('div', { class: 'frases' }, frases.map(f => h('button', { onclick: () => responder(estado, f) }, f))),
       h('form', { class: 'revisar', onsubmit: ev => { ev.preventDefault(); if (texto.value.trim()) responder(estado, texto.value.trim()); else texto.focus(); } }, texto, h('button', { class: 'boton ' + (estado === 'visto' ? 'verde' : 'amarillo') }, boton)),
       volver && h('button', { class: 'boton texto', onclick: volver }, 'Volver al vídeo'));
   };
-  return h('div', { class: 'revisar par' }, pantallaVideo(e),
-    h('div', { class: 'revisar' },
-      h('div', null, h('h2', null, e.jugador), h('p', null, e.ejercicio + ', sesión ' + e.sesion), h('p', { class: 'ayuda' }, dia(e.fecha))),
-      h('div', { class: 'enlaces' }, h('button', { onclick: () => preguntar('visto', 'Comentario para ' + e.jugador, BIEN, 'Mandar') }, 'Comentar'), enlaces)),
-    h('div', { class: 'dos decide' }, h('button', { class: 'boton amarillo', onclick: () => preguntar('repetir', '¿Qué tiene que corregir?', MAL, 'Que lo repita') }, 'Repetir'), h('button', { class: 'boton verde', onclick: () => responder('visto', '') }, icono('hecho'), 'Bien')));
+  return h('div', { class: 'revisar par' },
+    h('div', { class: 'quien' }, !volver && h('h2', null, g.jugador), h('p', null, g.ejercicio + ', sesión ' + g.sesion)), caja,
+    h('div', { class: 'revisar mas' }, g.de > 1 && cuales,
+      h('p', { class: 'ayuda' }, dia(g.fecha) + (g.xs.length < g.de ? '. Ha mandado ' + g.xs.length + ' de ' + g.de + ' series.' : '')),
+      h('div', { class: 'enlaces' }, h('button', { onclick: () => preguntar('visto', 'Comentario para ' + g.jugador, BIEN, 'Mandar') }, 'Comentar'), enlaces)),
+    h('div', { class: 'dos decide' }, h('button', { class: 'boton amarillo', onclick: () => g.de > 1 ? preguntar('repetir', '¿Qué tiene que corregir en la serie ' + x.serie + '?', MAL, 'Que repita la serie ' + x.serie) : preguntar('repetir', '¿Qué tiene que corregir?', MAL, 'Que lo repita') }, 'Repetir'), h('button', { class: 'boton verde', onclick: () => responder('visto', '') }, icono('hecho'), 'Bien')));
 }
 function tRevisar() {
-  const todas = D.entregas.filter(e => e.estado === 'enviado').sort((a, b) => a.fecha < b.fecha ? -1 : 1);
+  const todas = porRevisar();
   if (rev.filtro && !todas.some(e => e.ejercicioId === rev.filtro)) rev.filtro = '';
-  const orden = todas.filter(e => !rev.filtro || e.ejercicioId === rev.filtro).sort((a, b) => rev.despues.indexOf(a.id) - rev.despues.indexOf(b.id));
+  const orden = todas.filter(e => !rev.filtro || e.ejercicioId === rev.filtro).sort((a, b) => rev.despues.indexOf(a.clave) - rev.despues.indexOf(b.clave));
   if (!orden.length) return h('div', { class: 'cuerpo' }, h('h2', null, 'No hay nada por revisar'), h('p', null, 'Cuando alguien mande un ejercicio, te sale aquí. En Equipo ves cómo va cada uno.'));
   const e = orden[0];
-  orden.slice(1, 3).forEach(x => medio(x).catch(() => {}));
+  e.xs.concat(orden[1] ? orden[1].xs : []).slice(0, 5).forEach(x => medio(x).catch(() => {}));
   const tipos = D.ejercicios.filter(x => todas.some(y => y.ejercicioId === x.id));
   const sel = h('select', { 'aria-label': 'Qué ejercicio revisar', onchange: () => { rev.filtro = sel.value; pintar(); } }, h('option', { value: '' }, 'Todos los ejercicios (' + todas.length + ')'), tipos.map(x => h('option', { value: x.id }, x.titulo + ' (' + todas.filter(y => y.ejercicioId === x.id).length + ')')));
   sel.value = rev.filtro;
   const todosVistos = () => hoja('¿Dar por vistos ' + (orden.length === 1 ? 'este' : 'los ' + orden.length) + '?', h('p', null, 'A cada jugador le saldrá que lo has visto. Siempre puedes volver a verlos en Equipo.'),
     h('button', { class: 'boton verde', onclick: async () => {
       $('hoja').close();
-      try { await pedir('revisar', { ids: orden.map(x => x.id), estado: 'visto' }); orden.forEach(x => { x.estado = 'visto'; }); aviso('Hecho'); pintar(); } catch (x) { aviso(x.message); }
+      const xs = orden.flatMap(g => g.xs.filter(x => x.estado === 'enviado'));
+      try { await pedir('revisar', { ids: xs.map(x => x.id), estado: 'visto' }); xs.forEach(x => { x.estado = 'visto'; }); aviso('Hecho'); pintar(); } catch (x) { aviso(x.message); }
     } }, 'Sí, dar por vistos'), h('button', { class: 'boton texto', onclick: () => $('hoja').close() }, 'Cancelar'));
-  return h('div', { class: 'cuerpo' },
-    tipos.length > 1 && sel,
-    ficha(e, () => { pintar(); scrollTo(0, 0); }, [
-      h('button', { disabled: orden.length < 2, onclick: () => { rev.despues = rev.despues.filter(x => x !== e.id).concat(e.id); pintar(); } }, 'Luego'),
-      h('button', { onclick: todosVistos }, 'Todos vistos')]));
+  return h('div', { class: 'cuerpo' }, ficha(e, () => { pintar(); scrollTo(0, 0); }, [
+      h('button', { disabled: orden.length < 2, onclick: () => { rev.despues = rev.despues.filter(x => x !== e.clave).concat(e.clave); pintar(); } }, 'Luego'),
+      h('button', { onclick: todosVistos }, 'Todos vistos'), tipos.length > 1 && sel]));
 }
 function tEquipo() {
-  const n = D.ejercicios.length, js = [...D.jugadores].sort((a, b) => a.localeCompare(b, 'es'));
+  const n = D.ejercicios.length, js = [...D.jugadores].sort((a, b) => a.localeCompare(b, 'es')), m = juntas();
   if (!js.length || !n) return h('div', { class: 'cuerpo' }, h('h2', null, 'Falta la lista'), h('p', null, 'Escribe los jugadores y los ejercicios en Ajustes.'));
   return h('div', { class: 'cuerpo' },
     h('div', { class: 'resumen' }, sesiones().map(s => {
-      const ok = js.filter(j => completas(j, s) >= n).length, nada = js.filter(j => !completas(j, s)).length, medias = js.length - ok - nada;
+      const ok = js.filter(j => completas(m, j, s) >= n).length, nada = js.filter(j => !empezada(m, j, s)).length, medias = js.length - ok - nada;
       return h('div', null, h('h3', null, 'Sesión ' + s), h('p', null, ok === js.length ? 'La han terminado todos' : [ok && plural(ok, 'terminada', 'terminadas'), medias && medias + ' a medias', nada && nada + ' sin empezar'].filter(Boolean).join(', ')),
         ok < js.length ? h('button', { onclick: () => avisarFaltan(s) }, 'Avisar') : icono('hecho'));
     })),
     h('div', { class: 'tabla' }, h('table', null,
       h('thead', null, h('tr', null, h('th', null, 'Jugador'), sesiones().map(s => h('th', { scope: 'col' }, 'Sesión ' + s)))),
       h('tbody', null, js.map(j => h('tr', null, h('th', { scope: 'row' }, h('button', { onclick: () => verJugador(j) }, j)), sesiones().map(s => {
-        const k = completas(j, s), re = D.entregas.some(e => e.jugador === j && e.sesion === s && e.estado === 'repetir');
-        return h('td', null, h('div', { class: 'celda ' + (k >= n ? 'toda' : k || re ? '' : 'nada') }, k >= n ? icono('hecho') : re ? h('span', { style: 'display:flex;gap:6px;align-items:center' }, k + '/' + n, tarjeta()) : k ? k + '/' + n : '0',
+        const k = completas(m, j, s), algo = empezada(m, j, s), re = algo && D.ejercicios.some(e => clasesDe(m, j, s, e).includes('repetir'));
+        return h('td', null, h('div', { class: 'celda ' + (k >= n ? 'toda' : algo ? '' : 'nada') }, k >= n ? icono('hecho') : re ? h('span', { style: 'display:flex;gap:6px;align-items:center' }, k + '/' + n, tarjeta()) : algo ? k + '/' + n : '0',
           h('span', { class: 'carril' }, h('i', { style: 'width:' + 100 * k / n + '%' }))));
       })))))));
 }
 function avisarFaltan(s) {
-  const n = D.ejercicios.length, faltan = D.jugadores.map(j => [j, completas(j, s)]).filter(x => x[1] < n).sort((a, b) => a[1] - b[1] || a[0].localeCompare(b[0], 'es'));
-  const t = h('textarea', { rows: 10, value: 'Falta por terminar la sesión ' + s + ':\n' + faltan.map(([j, k]) => '- ' + j + (k ? ' (lleva ' + k + ' de ' + n + ')' : ' (sin empezar)')).join('\n') + '\n\nSe manda aquí: ' + enlace(D.codigoEquipo) });
+  const m = juntas(), n = D.ejercicios.length, faltan = D.jugadores.map(j => [j, completas(m, j, s)]).filter(x => x[1] < n).sort((a, b) => a[1] - b[1] || a[0].localeCompare(b[0], 'es'));
+  const t = h('textarea', { rows: 10, value: 'Falta por terminar la sesión ' + s + ':\n' + faltan.map(([j, k]) => '- ' + j + (empezada(m, j, s) ? ' (lleva ' + k + ' de ' + n + ')' : ' (sin empezar)')).join('\n') + '\n\nSe manda aquí: ' + enlace(D.codigoEquipo) });
   hoja('Avisar a los que faltan', h('p', null, 'Puedes cambiar el texto antes de mandarlo al grupo.'), t,
     h('button', { class: 'boton rojo', onclick: () => porWhatsApp(t.value) }, 'Mandar por WhatsApp'), h('button', { class: 'boton texto', onclick: () => copiar(t.value) }, 'Copiar el texto'));
 }
-function verUno(e) {
-  const abrir = () => hoja(e.jugador, ficha(e, () => { pintar(true); verJugador(e.jugador); }, h('button', { onclick: () => verJugador(e.jugador) }, 'Volver'), abrir));
+function verUno(g) {
+  const abrir = () => hoja(g.jugador, ficha(g, () => { pintar(true); verJugador(g.jugador); }, h('button', { onclick: () => verJugador(g.jugador) }, 'Volver'), abrir));
   abrir();
 }
 function verJugador(j) {
-  hoja(j, sesiones().map(s => h('div', null, h('h3', null, 'Sesión ' + s), h('ol', { class: 'lista' }, D.ejercicios.map(x => {
-    const e = entregaDe(j, x.id, s);
-    return h('li', null, h('button', { disabled: !e, onclick: () => verUno(e) },
-      h('span', { class: 'mini', dibujo: GUIAS[x.guia] ? postal(GUIAS[x.guia]) : '' }), h('span', null, h('b', null, x.titulo), e && e.comentario && h('small', null, '«' + e.comentario + '»')), sello(e ? e.estado : 'pendiente')));
+  const m = juntas();
+  hoja(j, sesiones().map(s => h('div', null, h('h3', null, 'Sesión ' + s), h('ol', { class: 'lista' }, D.ejercicios.map(e => {
+    const xs = m.get(clave(j, s, e.id)), notas = (xs || []).filter(x => x.comentario).map(x => '«' + x.comentario + '»').join(' ');
+    return h('li', null, h('button', { disabled: !xs, onclick: () => verUno(grupo(xs)) },
+      h('span', { class: 'mini', dibujo: GUIAS[e.guia] ? postal(GUIAS[e.guia]) : '' }), h('span', null, h('b', null, e.titulo), notas && h('small', null, notas)), sello(clasesDe(m, j, s, e))));
   })))));
 }
-const mensajeEnlace = () => 'Chavales, el trabajo de Navidad se manda por aquí:\n' + enlace(D.codigoEquipo) + '\n\n1. Abre el enlace y toca tu nombre.\n2. Dale al botón rojo de abajo. Te lleva de un ejercicio al siguiente.\n3. Graba y envía. De la carrera, sube una captura de Strava o la app que uses.\n\nNo hay que instalar nada ni crear cuenta.';
+const mensajeEnlace = () => 'Chavales, el trabajo de Navidad se manda por aquí:\n' + enlace(D.codigoEquipo) + '\n\n1. Abre el enlace y toca tu nombre.\n2. Dale al botón rojo de abajo. Te va llevando de una serie a la siguiente.\n3. Graba un vídeo de cada serie y envíalo. De la carrera, sube una captura de Strava o la app que uses.\n\nNo hay que instalar nada ni crear cuenta.';
 function tAjustes() {
   const falta = !D.jugadores.length;
   const B = borrador = borrador || { jugadores: D.jugadores.join('\n'), nota: D.nota, sesiones: D.sesiones, ejercicios: D.ejercicios.map(e => ({ ...e })), tocado: false };
@@ -1209,6 +1308,7 @@ function tAjustes() {
         h('button', { 'aria-label': 'Quitar', onclick: () => { B.ejercicios.splice(i, 1); toca(); pintaEjs(); } }, icono('cerrar')))),
       campo('titulo', 'Nombre del ejercicio'), campo('nota', 'Series y repeticiones'),
       h('div', { class: 'trio' }, opcion('Se entrega con', 'tipo', [['video', 'Vídeo'], ['captura', 'Captura o foto']]), opcion('Dibujo', 'guia', [['', 'Sin dibujo'], ...Object.entries(GUIAS).map(([k, g]) => [k, g.n])]),
+        e.tipo !== 'captura' && h('label', { class: 'campo2' }, 'Series que se graban', h('input', { type: 'number', min: 1, max: 6, value: e.series || 1, oninput: ev => { e.series = Number(ev.target.value) || 1; toca(); } })),
         e.tipo !== 'captura' && h('label', { class: 'campo2' }, 'Cronómetro (s)', h('input', { type: 'number', min: 0, max: 300, value: e.seg || '', placeholder: 'Sin cronómetro', oninput: ev => { e.seg = Number(ev.target.value) || 0; toca(); }, onchange: pintaEjs })),
         e.tipo !== 'captura' && e.seg > 0 && opcion('El cronómetro cuenta', 'lados', [['1', 'Una vez'], ['2', 'Cada lado']])));
   }));
@@ -1223,7 +1323,7 @@ function tAjustes() {
       h('label', { class: 'campo2' }, 'Tu nota para el equipo', h('textarea', { rows: 5, id: 'nota', maxLength: 1500, value: B.nota, oninput: ev => { B.nota = ev.target.value; toca(); } })),
       h('label', { class: 'campo2' }, 'Número de sesiones', h('input', { type: 'number', id: 'sesiones', min: 1, max: 30, value: B.sesiones, oninput: ev => { B.sesiones = Number(ev.target.value) || 1; toca(); } }))),
     h('div', { class: 'entero', style: 'order:3' }, h('h2', { style: 'margin-bottom:8px' }, 'Ejercicios'), ejs,
-      h('button', { class: 'boton hueco', style: 'width:100%', onclick: () => { B.ejercicios.push({ titulo: '', nota: '', tipo: 'video', guia: '' }); toca(); pintaEjs(); ejs.lastChild.scrollIntoView({ block: 'center' }); } }, 'Añadir ejercicio')),
+      h('button', { class: 'boton hueco', style: 'width:100%', onclick: () => { B.ejercicios.push({ titulo: '', nota: '', tipo: 'video', guia: '', series: 3 }); toca(); pintaEjs(); ejs.lastChild.scrollIntoView({ block: 'center' }); } }, 'Añadir ejercicio')),
     esp && h('p', { class: 'ayuda entero', style: 'order:4' }, 'Espacio usado en el Drive del equipo: ' + esp + '.'));
 }
 
@@ -1231,8 +1331,8 @@ function tAjustes() {
 const Demo = {
   rol: 'jugador', datos: null,
   crear() {
-    const e = (id, titulo, nota, guia, mas) => ({ id, titulo, nota, guia, tipo: 'video', seg: 0, lados: 1, ...mas });
-    const ejercicios = [e('e1', 'Carrera continua', '20 minutos', 'carrera', { tipo: 'captura' }), e('e2', 'Sprints', '2 series de 5 sprints de 20 metros', 'sprint'), e('e3', 'Plancha frontal', '3 series de 30 segundos', 'plancha', { seg: 30 }),
+    const e = (id, titulo, nota, guia, mas) => ({ id, titulo, nota, guia, tipo: 'video', series: 3, seg: 0, lados: 1, ...mas });
+    const ejercicios = [e('e1', 'Carrera continua', '20 minutos', 'carrera', { tipo: 'captura' }), e('e2', 'Sprints', '2 series de 5 sprints de 20 metros', 'sprint', { series: 2 }), e('e3', 'Plancha frontal', '3 series de 30 segundos', 'plancha', { seg: 30 }),
       e('e4', 'Plancha lateral', '3 series de 20 segundos por lado', 'lateral', { seg: 20, lados: 2 }), e('e5', 'Sentadillas', '3 series de 15', 'sentadilla'), e('e6', 'Zancadas', '3 series de 16', 'zancada'),
       e('e7', 'Saltos laterales a una pierna', '3 series de 15 con cada pierna', 'saltoLateral', { lados: 2 }), e('e8', 'Sentadilla búlgara', '3 series de 15 con cada pierna', 'bulgara', { lados: 2 }), e('e9', 'Carrera final', '10 minutos', 'carrera', { tipo: 'captura' })];
     const jugadores = 'Adri,Álvaro,Bruno,Chema,Dani,Edu,Fran,Gonza,Hugo,Iker,Javi,Kike,Leo,Manu,Nacho,Óscar,Pablo,Quique,Rafa,Samu,Toni,Unai,Víctor,Xavi,Yago'.split(',');
@@ -1240,11 +1340,13 @@ const Demo = {
     jugadores.forEach((j, k) => {
       const cuantos = [k % 5 === 4 ? 0 : k % 3 ? 9 : 5, k % 4 === 0 ? 9 : k % 4 === 1 ? 3 : 0, k % 12 === 0 ? 2 : 0];
       if (j === 'Dani') cuantos[0] = 3;
-      cuantos.forEach((c, s) => ejercicios.slice(0, c).forEach((x, i) => entregas.push({ id: 'd' + k + s + i, fecha: new Date(hoy - (3 - s) * 864e5 + (k * 9 + i) * 6e4).toISOString(), jugador: j, sesion: s + 1, ejercicio: x.titulo, ejercicioId: x.id,
-        estado: s === 0 && (k + i) % 9 ? 'visto' : 'enviado', comentario: '', tipo: x.tipo === 'captura' ? 'image/svg+xml' : 'video/mp4' })));
+      cuantos.forEach((c, s) => ejercicios.slice(0, c).forEach((x, i) => numeros(seriesDe(x)).forEach(n => entregas.push({ id: 'd' + k + s + i + n, fecha: new Date(hoy - (3 - s) * 864e5 + (k * 9 + i) * 6e4 + n * 1e4).toISOString(), jugador: j, sesion: s + 1, serie: n, ejercicio: x.titulo, ejercicioId: x.id,
+        estado: s === 0 && (k + i) % 9 ? 'visto' : 'enviado', comentario: '', tipo: x.tipo === 'captura' ? 'image/svg+xml' : 'video/mp4' }))));
     });
-    Object.assign(entregas.find(x => x.jugador === 'Dani' && x.ejercicioId === 'e2'), { estado: 'visto', comentario: 'Muy bien' });
-    Object.assign(entregas.find(x => x.jugador === 'Dani' && x.ejercicioId === 'e3'), { estado: 'repetir', comentario: 'Espalda recta' });
+    const deDani = (id, n) => entregas.find(x => x.jugador === 'Dani' && x.ejercicioId === id && x.serie === n);
+    Object.assign(deDani('e2', 1), { comentario: 'Muy bien' });
+    Object.assign(deDani('e3', 2), { estado: 'repetir', comentario: 'Espalda recta' });
+    entregas.push({ ...deDani('e3', 1), id: 'd0', ejercicio: 'Plancha lateral', ejercicioId: 'e4' });
     this.datos = { nota: 'Tres sesiones en la semana, siempre en este orden. Es para mantener la forma y para que nadie se lesione a la vuelta. Nos vemos el lunes 4 de enero (trabajo de parque) y el viernes 8 en horario normal en nuestro campo.', sesiones: 3, jugadores, ejercicios, entregas, blobs: {} };
   },
   async pedir(fn, d) {
@@ -1253,17 +1355,17 @@ const Demo = {
     if (fn === 'cargar' || fn === 'guardar') {
       if (fn === 'guardar') { S.jugadores = d.jugadores.map(x => x.trim()).filter(Boolean); S.nota = d.nota; S.sesiones = d.sesiones; S.ejercicios = d.ejercicios.filter(x => x.titulo).map(x => ({ ...x, id: x.id || uuid() })); }
       const { blobs, ...r } = S, m = this.rol === 'mister', t = {};
-      for (let s = 1; s <= S.sesiones; s++) t[s] = S.jugadores.filter(j => S.ejercicios.every(e => S.entregas.some(x => x.jugador === j && x.sesion === s && x.ejercicioId === e.id && x.estado !== 'repetir'))).length;
+      for (let s = 1; s <= S.sesiones; s++) t[s] = S.jugadores.filter(j => S.ejercicios.every(e => S.entregas.filter(x => x.jugador === j && x.sesion === s && x.ejercicioId === e.id && x.serie <= seriesDe(e) && x.estado !== 'repetir').length >= seriesDe(e))).length;
       return copia({ ...r, rol: this.rol, maxMb: 25, terminadas: t, entregas: S.entregas.filter(x => m || x.jugador === d.jugador), codigoEquipo: 'ABC234' });
     }
     if (fn === 'subir') {
       const b = S.blobs[d.id] = S.blobs[d.id] || { tipo: d.tipo, p: [] }; b.p[d.parte] = d.datos;
       if (d.parte < d.partes - 1) return { falta: d.parte + 1 };
-      S.entregas = S.entregas.filter(x => !(x.jugador === d.jugador && x.ejercicioId === d.ejercicioId && x.sesion === d.sesion));
-      S.entregas.push({ id: d.id, fecha: new Date().toISOString(), jugador: d.jugador, sesion: d.sesion, ejercicioId: d.ejercicioId, ejercicio: S.ejercicios.find(x => x.id === d.ejercicioId).titulo, estado: 'enviado', comentario: '', tipo: d.tipo });
+      S.entregas = S.entregas.filter(x => !misma(x, d));
+      S.entregas.push({ id: d.id, fecha: new Date().toISOString(), jugador: d.jugador, sesion: d.sesion, serie: d.serie, ejercicioId: d.ejercicioId, ejercicio: S.ejercicios.find(x => x.id === d.ejercicioId).titulo, estado: 'enviado', comentario: '', tipo: d.tipo });
       return { hecho: true };
     }
-    if (fn === 'revisar') { S.entregas.filter(x => d.ids.includes(x.id)).forEach(x => { x.estado = d.estado; if (d.ids.length === 1) x.comentario = d.comentario; }); return true; }
+    if (fn === 'revisar') { S.entregas.forEach(x => { if (d.ids.includes(x.id)) { x.estado = d.estado; if (d.comentario != null) x.comentario = d.comentario; } else if ((d.vistos || []).includes(x.id)) x.estado = 'visto'; }); return true; }
     if (fn === 'ver') {
       const b = S.blobs[d.id], e = S.entregas.find(x => x.id === d.id), ej = S.ejercicios.find(x => x.id === e.ejercicioId);
       if (b) return { tipo: b.tipo, partes: b.p.length, datos: b.p[d.parte] };
