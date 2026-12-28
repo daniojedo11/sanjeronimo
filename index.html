@@ -22,6 +22,12 @@
    Mientras esté vacía, la app funciona como demostración y no guarda nada. */
 const SERVIDOR = 'https://script.google.com/macros/s/AKfycbwjIPrk0M-2j6L8J8q8dGKLViOp64KY-w-VWpa1Md_Jz4zOHThIzFQSyycrb4P88-ze/exec';
 const EQUIPO = 'San Jerónimo';
+/* El enlace del cuerpo técnico tiene su propio icono y nombre, para distinguirlo en la pantalla de inicio. Su código es más largo que el del equipo. */
+function ponIcono(mister) {
+  document.querySelectorAll('link[rel=icon], link[rel=apple-touch-icon]').forEach(l => { l.href = mister ? 'icono-mister.png' : 'icono.png'; });
+  document.title = (mister ? 'Míster ' : 'Ejercicios ') + EQUIPO;
+}
+if (location.hash.length > 9) ponIcono(true);
 </script>
 <style>
 :root{
@@ -1717,6 +1723,7 @@ async function entrar() {
   try {
     await recargar();
     guarda('codigo', codigo);
+    if (SERVIDOR) ponIcono(D.rol === 'mister');
     if (D.rol === 'jugador' && yo) sesion = sesiones().find(s => hechos(s) < D.ejercicios.length) || D.sesiones;
     if (R.pantalla === 'cargando' || R.pantalla === 'codigo' || R.pantalla === 'sinred') R = { pantalla: 'inicio' };
     pintar(true);
